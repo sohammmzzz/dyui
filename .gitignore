@@ -1,0 +1,46 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Built web app copied into the Python package (produced by hatch_build.py / npm run build:py)
+python/dyui/_static/
+# Docs copied into the Python package for the offline MCP server (hatch_build.py)
+python/dyui/_docs/
+
+# Node
+node_modules/
+web/dist/
+docs/dist/
+docs/.astro/
+*.tsbuildinfo
+
+# Generated docs API reference
+docs/src/content/docs/reference/api/
+# Downloadable example files, copied by docs/scripts/prebuild.mjs
+docs/public/examples/
+
+# Playwright / screenshots scratch
+test-results/
+playwright-report/
+
+# DyUI runtime data
+.dyui/
+
+# Env
+.env
+.DS_Store
+
+# Local tooling
+.codegraphx/
+.codegraphx.db
+.claude/
+
+# Playwright e2e output
+web/e2e/.results/
+
+# Docs assistant backend: a local Vercel deploy wrapper, never committed
+documentation_website/

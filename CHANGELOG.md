@@ -4,6 +4,18 @@ All notable changes to DyUI are documented here. DyUI follows [Semantic Versioni
 
 ## Unreleased
 
+### Security
+
+- **Model-written buttons no longer reach `@app.on_action` handlers by default.** The model chooses the action names and `data` of components it writes, so their clicks now go to `on_message`. Opt a handler in with `@app.on_action(name, model=True)`; `Action.from_model` tells you the `data` is model-chosen. Components your own code yields keep server-trusted `data`.
+- Actions are read from each component's declared action props only. An `"action"` key inside a non-interactive component's data (a `json` value, a table row) no longer counts, and a form with its own action no longer also accepts `form_submit`.
+- `dyui run` and `dyui demo` on `127.0.0.1` only answer to `localhost`, `127.0.0.1` and `::1`, which blocks DNS rebinding. Set `DYUI_ALLOWED_HOSTS` to allow other host names.
+- New `App(remote_images=False)` keeps images and media to the app's own origin, so a prompt-injected model can't leak chat text through an image URL.
+- Floors: `mcp>=1.30`; Vite dev-server advisory fixed in the web and docs lockfiles; CI workflows use a read-only token.
+
+### Getting started
+
+- The Quickstart starts with `pip install dyui`; `dyui new` now prints `pip install -r requirements.txt` (and `cp .env.example .env`) when a template needs a model SDK, and a missing SDK is named in the chat, not only in the terminal.
+
 ### Docs site
 
 - The docs open with the same loading splash as every DyUI app (the mark assembles: dot, dot, card), once per browser session.

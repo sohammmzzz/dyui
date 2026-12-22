@@ -37,9 +37,9 @@ _ORIGIN = re.compile(r"https?://(\*\.)?[A-Za-z0-9.-]+(:\d{1,5})?")
 def _public_error(exc: BaseException) -> str:
     """The error text shown in the chat. Never includes the exception message
     (it can hold paths, keys or prompts); provider limits get a useful hint."""
-    from .llm._errors import MissingAPIKeyError
+    from .llm._errors import MissingAPIKeyError, MissingDependencyError
 
-    if isinstance(exc, MissingAPIKeyError):  # names env vars only, never a value
+    if isinstance(exc, (MissingAPIKeyError, MissingDependencyError)):  # env var / package names only
         return str(exc)
     status = getattr(exc, "status_code", None)
     if status == 401:

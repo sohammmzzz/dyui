@@ -39,12 +39,12 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
 ```
 
 ```bash
-pip install "dyui[openai]"
+pip install dyui
 echo "NVIDIA_API_KEY=nvapi-..." > .env   # free key at build.nvidia.com; dyui run loads .env
 dyui run app.py          # → http://127.0.0.1:8000
 ```
 
-Other providers, Windows shells and deployment secrets: [API keys & environment](https://sohammmzzz.github.io/dyui/get-started/api-keys/).
+Model SDKs are optional extras: [Installation](https://sohammmzzz.github.io/dyui/get-started/installation/) lists the one for each provider. Other providers, Windows shells and deployment secrets: [API keys & environment](https://sohammmzzz.github.io/dyui/get-started/api-keys/).
 
 No API key yet? `pip install dyui && dyui demo` opens a guided tour that needs none.
 
@@ -108,9 +108,9 @@ developer templates.
 ## Quickstart
 
 ```bash
-pip install "dyui[openai]"
+pip install dyui
 dyui new my-bot --template openai     # or: basic · anthropic · langgraph
-cd my-bot && dyui run
+cd my-bot && pip install -r requirements.txt && dyui run
 ```
 
 `dyui run` serves the app and reloads it whenever you save. `app` is a standard ASGI app, so

@@ -217,7 +217,12 @@ def cmd_new(args: argparse.Namespace) -> int:
             out.write_text(text.replace("{{title}}", title).replace("{{name}}", dest.name), encoding="utf-8")
         except UnicodeDecodeError:
             shutil.copyfile(path, out)
-    print(f"Created {dest}/ from the {args.template} template.\n\n  cd {dest}\n  dyui run\n")
+    reqs = dest / "requirements.txt"
+    needs_sdk = reqs.is_file() and reqs.read_text(encoding="utf-8").strip() != "dyui"
+    steps = [f"cd {dest}", *(["pip install -r requirements.txt"] if needs_sdk else []),
+             *(["cp .env.example .env    # then add your API key"] if (dest / ".env.example").is_file() else []),
+             "dyui run"]
+    print(f"Created {dest}/ from the {args.template} template.\n\n" + "".join(f"  {s}\n" for s in steps))
     return 0
 
 

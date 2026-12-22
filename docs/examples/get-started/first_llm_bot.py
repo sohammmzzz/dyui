@@ -47,7 +47,7 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
         yield part
 
 
-@app.on_action("book_flight")
+@app.on_action("book_flight", model=True)  # the model writes these cards: data is model-chosen
 async def book(action: dyui.Action, chat: dyui.Chat):
     flight = action.data
     answer = await chat.ask(ui.Confirm(

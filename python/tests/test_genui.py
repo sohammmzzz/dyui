@@ -498,4 +498,4 @@ def test_history_round_trips_through_parser():
     msgs = [{"id": "m", "role": "assistant", "parts": [{"type": "ui", "node": node}]}]
     text = serialize_history(msgs)[0]["content"]
     _, finals = summarize(run_chunks(text, [text]))
-    assert _strip_ids(finals[0]) == _strip_ids(dict(node, status="done"))
+    assert _strip_ids(finals[0]) == _strip_ids(dict(node, status="done", origin="model"))

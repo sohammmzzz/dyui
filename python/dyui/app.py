@@ -80,6 +80,10 @@ class App:
             (e.g. ``["https://example.com"]``). By default only the app itself may frame it.
         csp: The Content-Security-Policy sent with the app's HTML: ``True`` (DyUI's
             strict default), a policy string of your own, or ``False`` to send none.
+        remote_images: Let the browser load images, audio and video from any web
+            host (the model can show web pictures). Set ``False`` when conversations
+            hold private data: a prompt-injected model could otherwise put that data
+            in an image URL that loads by itself. Uploaded files still show.
     """
 
     def __init__(
@@ -103,6 +107,7 @@ class App:
         data_dir: Union[str, Path, None] = None,
         embed_origins: Sequence[str] = (),
         csp: Union[bool, str] = True,
+        remote_images: bool = True,
     ) -> None:
         self.title = title
         self.description = description
@@ -126,6 +131,7 @@ class App:
         if not isinstance(csp, (bool, str)) or (isinstance(csp, str) and ("\r" in csp or "\n" in csp)):
             raise ValueError("csp must be True, False or a policy string")
         self.csp = csp
+        self.remote_images = bool(remote_images)
         _register_caller_dir()
         self._persist = persist
         self._store: Any = None
@@ -134,6 +140,7 @@ class App:
         self._on_chat_start: Optional[Handler] = None
         self._on_feedback: Optional[Handler] = None
         self._actions: dict[str, Handler] = {}
+        self._model_actions: set[str] = set()   # on_action(name, model=True)
         self._pending: dict[tuple[str, str], tuple[asyncio.Future, Turn]] = {}
         self._claims: dict[tuple[str, str], float] = {}
         self._live_messages: set[str] = set()   # assistant messages a turn is still streaming
@@ -155,15 +162,26 @@ class App:
         self._on_feedback = fn
         return fn
 
-    def on_action(self, name: str) -> Callable[[Handler], Handler]:
+    def on_action(self, name: str, *, model: bool = False) -> Callable[[Handler], Handler]:
         """Register a handler for a component action: ``(action: Action, chat: Chat)``.
 
         It may yield a reply like ``on_message``. Unhandled actions are sent to
         ``on_message`` as an LLM-friendly ``"[action:name] {...}"`` message.
+
+        By default the handler only runs for components your own code yielded. A
+        component the *model* wrote can name any action and choose its ``data``
+        (prompt injection, or a user asking for it), so its clicks go to
+        ``on_message`` instead. Pass ``model=True`` to also run this handler for
+        model-written components; ``action.from_model`` is then ``True`` and
+        ``action.data`` must be treated like user input.
         """
 
         def deco(fn: Handler) -> Handler:
             self._actions[name] = fn
+            if model:
+                self._model_actions.add(name)
+            else:
+                self._model_actions.discard(name)
             return fn
 
         return deco
@@ -338,7 +356,7 @@ class App:
             a = meta["action"]
             action = Action(name=a.get("name", ""), data=a.get("data") or {}, values=a.get("values") or {},
                             label=a.get("label", ""), message_id=a.get("message_id", ""),
-                            component_id=a.get("component_id", ""))
+                            component_id=a.get("component_id", ""), from_model=bool(a.get("from_model")))
             text = meta.get("llm_text", text)
         msg = Message(id=user_msg["id"], text=text, files=files, action=action)
         chat = self._chat(turn, thread, messages)
@@ -451,6 +469,8 @@ class App:
 
         stored = await self.store.get_message(thread["id"], message_id)
         node = find_node(stored["parts"], component_id)
+        top = top_level_node(stored["parts"], component_id) or node
+        action.from_model = top.get("origin") == "model" or node.get("origin") == "model"
         if (node.get("props") or {}).get("__resolved__") is not None:
             return "This has already been answered."
         node.setdefault("props", {})["__resolved__"] = resolved
@@ -460,6 +480,10 @@ class App:
 
         messages = await self._messages(thread["id"])
         handler = self._actions.get(name)
+        if handler is not None and action.from_model and name not in self._model_actions:
+            log.info("dyui: action %r came from a model-written component; sending it to on_message "
+                     "(use @app.on_action(%r, model=True) to handle it)", name, name)
+            handler = None
         if handler is not None:
             chat = self._chat(turn, thread, messages)
             await self._run_handler(turn, handler, action, chat)
@@ -471,7 +495,8 @@ class App:
             "action": {"name": name, "label": label},
             "meta": {"llm_text": action_text(name, data, values),
                      "action": {"name": name, "label": label, "data": data, "values": values,
-                                "message_id": message_id, "component_id": component_id}},
+                                "message_id": message_id, "component_id": component_id,
+                                "from_model": action.from_model}},
         }
         await self.store.put_message(thread["id"], user_msg)
         turn.emit("user_message", _public_message(user_msg))

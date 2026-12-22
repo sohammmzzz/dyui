@@ -52,3 +52,13 @@ trust boundaries it is built around:
 - **Embedding:** to show the app in an `<iframe>` on another site, list that
   site in `App(embed_origins=[...])`. `App(csp=...)` lets you replace or (not
   recommended) disable the Content-Security-Policy.
+- **Model-written buttons:** the model chooses the action names and `data` of
+  components it writes. Their clicks reach an `@app.on_action` handler only if it
+  opts in with `model=True`; there `action.from_model` is `True` and `action.data`
+  is user input. Components your own code yields keep server-trusted `data`.
+- **Images from the model:** by default the browser loads images and media from any
+  web host, so a prompt-injected model could leak conversation text in an image URL.
+  For apps with private data, use `App(remote_images=False)`.
+- **Local dev server:** `dyui run` / `dyui demo` on `127.0.0.1` only answer to
+  `localhost`, `127.0.0.1` and `::1` (DNS-rebinding protection). Set
+  `DYUI_ALLOWED_HOSTS` (comma-separated) to allow other host names anywhere.

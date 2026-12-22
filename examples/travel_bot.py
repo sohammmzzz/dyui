@@ -64,9 +64,9 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
         yield part
 
 
-@app.on_action("book_flight")
+@app.on_action("book_flight", model=True)  # the model writes these cards: data is model-chosen
 async def book_flight(action: dyui.Action, chat: dyui.Chat):
-    f = action.data
+    f = action.data  # model-written card: look the real price up on your side before charging
     # Human in the loop: render a confirmation and wait for the click.
     answer = await chat.ask(ui.Confirm(
         f"Book {f['airline']} {f['depart']}?", text=f"Total ${f['price']:.0f}", confirm_label="Book it",
@@ -80,6 +80,6 @@ async def book_flight(action: dyui.Action, chat: dyui.Chat):
         yield "Okay, I have not booked anything."
 
 
-@app.on_action("book_hotel")
+@app.on_action("book_hotel", model=True)  # the model writes these cards: data is model-chosen
 async def book_hotel(action: dyui.Action, chat: dyui.Chat):
     yield ui.Callout(f"Reserved {action.data['name']}.", level="success")

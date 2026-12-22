@@ -141,7 +141,7 @@ _EMBED_HOSTS = "https://www.youtube-nocookie.com https://player.vimeo.com"
 
 
 def build_csp(script_hashes: Sequence[str] = (), frame_ancestors: Sequence[str] = (),
-              nonce: str | None = None) -> str:
+              nonce: str | None = None, remote_media: bool = True) -> str:
     """The Content-Security-Policy for the web app's HTML.
 
     Scripts: only the bundle (``'self'``) plus our own inline scripts, allowed by
@@ -152,12 +152,13 @@ def build_csp(script_hashes: Sequence[str] = (), frame_ancestors: Sequence[str] 
     scripts = " ".join(["'self'", *(f"'sha256-{h}'" for h in script_hashes),
                         *([f"'nonce-{nonce}'"] if nonce else [])])
     ancestors = " ".join(["'self'", *frame_ancestors])
+    media = "'self' data: blob: https: http:" if remote_media else "'self' data: blob:"
     return "; ".join([
         "default-src 'self'",
         f"script-src {scripts}",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https: http:",
-        "media-src 'self' data: blob: https: http:",
+        f"img-src {media}",
+        f"media-src {media}",
         "font-src 'self' data:",
         "connect-src 'self'",
         f"frame-src 'self' {_EMBED_HOSTS}",
@@ -203,6 +204,10 @@ class _SecurityMiddleware:
             await self.app(scope, receive, send)
             return
         path = scope.get("path", "")
+        allowed = _allowed_hosts()
+        if allowed and _host_name(scope) not in allowed:
+            await _send_json(send, 421, {"error": "This host name is not allowed."})
+            return
         is_api = "/api/" in path
         if is_api and scope.get("method") not in _SAFE_METHODS:
             problem = _csrf_problem(scope, path)
@@ -235,6 +240,21 @@ class _SecurityMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
+
+
+def _allowed_hosts() -> frozenset[str]:
+    """Host names the app answers to (``DYUI_ALLOWED_HOSTS``, comma-separated; ``dyui run``
+    sets it to the loopback names when serving on 127.0.0.1). Empty: any host."""
+    raw = os.environ.get("DYUI_ALLOWED_HOSTS", "")
+    return frozenset(h.strip().lower().strip("[]") for h in raw.split(",") if h.strip())
+
+
+def _host_name(scope: Any) -> str:
+    host = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"), "")
+    host = host.strip().lower()
+    if host.startswith("["):  # [::1]:8000
+        return host[1:].split("]", 1)[0]
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
 
 
 def _csrf_problem(scope: Any, path: str) -> tuple[int, str] | None:
@@ -623,7 +643,7 @@ def create_server(app: "App") -> Any:
             nonce = secrets.token_urlsafe(18)
             html = re.sub(r"<script(?![^>]*\bsrc=)(?![^>]*\bnonce=)", f'<script nonce="{nonce}"', html, flags=re.I)
             html = html.replace("<head>", f'<head>\n    <meta name="dyui-csp-nonce" content="{nonce}">', 1)
-            headers["Content-Security-Policy"] = build_csp(frame_ancestors=embed, nonce=nonce)
+            headers["Content-Security-Policy"] = build_csp(frame_ancestors=embed, nonce=nonce, remote_media=remote_media)
         return HTMLResponse(html, headers=headers)
 
     upload_limit = app.max_upload_mb * 1024 * 1024 + 64 * 1024  # multipart overhead
@@ -632,6 +652,7 @@ def create_server(app: "App") -> Any:
         return upload_limit if path.rstrip("/").endswith("/api/upload") else MAX_JSON_BYTES
 
     embed = tuple(getattr(app, "embed_origins", ()) or ())
+    remote_media = bool(getattr(app, "remote_images", True))
     cached: dict[str, Any] = {}
 
     def csp() -> str | None:
@@ -647,7 +668,7 @@ def create_server(app: "App") -> Any:
             stamp = 0
         if cached.get("stamp") != stamp:
             html = index.read_text(encoding="utf-8") if stamp else ""
-            cached.update(stamp=stamp, value=build_csp(inline_script_hashes(html), embed))
+            cached.update(stamp=stamp, value=build_csp(inline_script_hashes(html), embed, remote_media=remote_media))
         return cached["value"]
 
     inner = _BodyLimitMiddleware(api, limit_for)

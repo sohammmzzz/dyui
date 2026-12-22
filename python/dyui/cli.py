@@ -116,13 +116,22 @@ def _serve(target: str, host: str, port: int, reload: bool, open_browser: bool, 
     if open_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     os.environ[TARGET_ENV] = target
-    spec_target, _attr = split_target(target)
-    if reload and spec_target.endswith(".py"):
-        app_dir = str(Path(spec_target).resolve().parent)
-        uvicorn.run("dyui.cli:_factory", factory=True, host=host, port=port, reload=True,
-                    reload_dirs=[app_dir], log_level="warning", server_header=False)
-    else:
-        uvicorn.run(load_target(target), host=host, port=port, log_level="warning", server_header=False)
+    restore = "DYUI_ALLOWED_HOSTS" not in os.environ
+    if host in ("127.0.0.1", "localhost", "::1") and restore:
+        # a local dev server answers only to local host names: a web page that
+        # DNS-rebinds its own domain to 127.0.0.1 can't drive (or read) the app
+        os.environ["DYUI_ALLOWED_HOSTS"] = "localhost,127.0.0.1,::1"
+    try:
+        spec_target, _attr = split_target(target)
+        if reload and spec_target.endswith(".py"):
+            app_dir = str(Path(spec_target).resolve().parent)
+            uvicorn.run("dyui.cli:_factory", factory=True, host=host, port=port, reload=True,
+                        reload_dirs=[app_dir], log_level="warning", server_header=False)
+        else:
+            uvicorn.run(load_target(target), host=host, port=port, log_level="warning", server_header=False)
+    finally:
+        if restore:
+            os.environ.pop("DYUI_ALLOWED_HOSTS", None)
 
 
 # ------------------------------------------------------------------ commands

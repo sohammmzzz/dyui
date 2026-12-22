@@ -103,7 +103,7 @@ def render_instance(instance: Component, node_id: str, raw: Any = None) -> dict[
         ValidationFailure: If a custom component's ``render()`` raised.
     """
     try:
-        return instance._node(node_id)
+        node = instance._node(node_id)
     except Exception as exc:  # render() of a custom component failed
         log.exception("render() of component %r failed", type(instance).__dyui__.name)
         raise ValidationFailure(
@@ -111,6 +111,8 @@ def render_instance(instance: Component, node_id: str, raw: Any = None) -> dict[
             component=type(instance).__dyui__.name,
             raw=to_json_text(raw if raw is not None else instance.model_dump(mode="json", exclude_none=True)),
         ) from None
+    node["origin"] = "model"  # model-written: its actions carry model-chosen data (see App.on_action)
+    return node
 
 
 def component_source(instance: Component) -> Optional[dict[str, Any]]:
@@ -209,11 +211,13 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[st
         return None
     info = cls.__dyui__
     if info.custom:
-        return {"id": node_id, "ui": "card", "props": {"__component__": name}, "children": [], "status": "streaming"}
+        return {"id": node_id, "ui": "card", "props": {"__component__": name}, "children": [], "status": "streaming",
+                "origin": "model"}
     clean = _clean_partial(dict(obj))
     try:
         node = validate_component(cls, clean, {"catalog": catalog})._node(node_id)
         node["status"] = "streaming"
+        node["origin"] = "model"
         return node
     except Exception:
         pass
@@ -238,7 +242,7 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[st
             props[key] = nested
         else:
             props[key] = value
-    node: dict[str, Any] = {"id": node_id, "ui": info.render_as, "props": props}
+    node: dict[str, Any] = {"id": node_id, "ui": info.render_as, "props": props, "origin": "model"}
     if children is not None or "children" in fields:
         node["children"] = children or []
     node["status"] = "streaming"

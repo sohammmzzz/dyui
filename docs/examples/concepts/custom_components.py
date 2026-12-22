@@ -36,7 +36,7 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
     yield Flight("easyJet", "Fri 06:50", price=142)
 
 
-@app.on_action("book_flight")
+@app.on_action("book_flight", model=True)  # the model writes these cards: data is model-chosen
 async def book(action: dyui.Action, chat: dyui.Chat):
     # action.data is the server's copy of the button's data, so the price can be trusted
     yield ui.Callout(f"Booked {action.data['airline']} at {action.data['depart']} for ${action.data['price']:.0f}.",

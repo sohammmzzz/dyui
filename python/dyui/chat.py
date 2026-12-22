@@ -73,6 +73,9 @@ class Action:
         label: Human-readable label of what was clicked.
         message_id: The assistant message holding the component.
         component_id: The component's node id.
+        from_model: ``True`` when the model wrote the component, so ``data`` is
+            model-chosen (treat it like user input); ``False`` for components your
+            own code yielded, whose ``data`` is exactly what you set.
     """
 
     name: str
@@ -81,6 +84,7 @@ class Action:
     label: str = ""
     message_id: str = ""
     component_id: str = ""
+    from_model: bool = False
 
 
 @dataclass
@@ -325,32 +329,21 @@ def top_level_node(parts: list[dict[str, Any]], node_id: str) -> Optional[dict[s
     return None
 
 
-_DEFAULT_ACTIONS = {"choice": "choice", "form": "form_submit", "confirm": "confirm", "rating": "rating"}
-
-
 def declared_action_entries(node: dict[str, Any]) -> list[tuple[str, Optional[dict[str, Any]]]]:
-    """Every ``(action, static data)`` pair a rendered node may legitimately send."""
-    entries: list[tuple[str, Optional[dict[str, Any]]]] = []
+    """Every ``(action, static data)`` pair a rendered node may legitimately send.
 
-    def scan(value: Any) -> None:
-        if isinstance(value, dict):
-            act = value.get("action")
-            if isinstance(act, str) and act:
-                data = value.get("data")
-                entries.append((act, data if isinstance(data, dict) else None))
-            for v in value.values():
-                scan(v)
-        elif isinstance(value, list):
-            for v in value:
-                scan(v)
+    Asks the node's component class (``Component.declared_actions``), so only real
+    action props count: a dict that merely contains an ``"action"`` key somewhere
+    in a non-interactive component's data (a ``json`` value, a table row) does not.
+    """
+    from .ui.registry import builtin
 
+    cls = builtin(str(node.get("ui") or ""))
+    if cls is None:
+        return []
     props = node.get("props") or {}
-    scan(props)
-    default = _DEFAULT_ACTIONS.get(str(node.get("ui")))
-    if default and not any(name == default for name, _ in entries):
-        data = props.get("data")
-        entries.append((default, data if isinstance(data, dict) else None))
-    return entries
+    return [(name, data if isinstance(data, dict) else None)
+            for name, data in cls.declared_actions(props) if isinstance(name, str) and name]
 
 
 def declared_actions(node: dict[str, Any]) -> set[str]:

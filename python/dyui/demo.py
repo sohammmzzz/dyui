@@ -133,7 +133,7 @@ async def lisbon(chat: dyui.Chat):
         yield chunk
 
 
-@app.on_action("book_flight")
+@app.on_action("book_flight", model=True)  # the demo plays the model
 async def book(action: dyui.Action, chat: dyui.Chat):
     f = action.data
     async for chunk in type_out(f"Great choice — **{f.get('airline')}**, {f.get('depart')}. One last check:"):
@@ -164,7 +164,7 @@ async def support(chat: dyui.Chat):
         yield chunk
 
 
-@app.on_action("submit_ticket")
+@app.on_action("submit_ticket", model=True)
 async def ticket(action: dyui.Action, chat: dyui.Chat):
     v = action.values
     async with chat.step("Creating ticket", type="tool") as s:
@@ -183,7 +183,7 @@ async def ticket(action: dyui.Action, chat: dyui.Chat):
         yield chunk
 
 
-@app.on_action("rating")
+@app.on_action("rating", model=True)
 async def rated(action: dyui.Action, chat: dyui.Chat):
     try:
         score = float(action.values.get("rating", 0))

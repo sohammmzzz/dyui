@@ -161,7 +161,7 @@ class Flight(dyui.Component):
         return ui.Card(self.airline, ui.Stat("Price", f"${self.price:.0f}"),
                        actions=[ui.Button("Book", action="book_flight", data=self.model_dump())])
 
-@app.on_action("book_flight")
+@app.on_action("book_flight", model=True)   # the model writes these cards, so treat data as input
 async def book(action: dyui.Action, chat: dyui.Chat):
     confirm = await chat.ask(ui.Confirm("Book this flight?", text=action.data["airline"]))
     if confirm.values.get("confirmed"):

@@ -1,0 +1,22 @@
+{"type":"open","protocol":"1.0","surface":"answer","role":"assistant"}
+{"type":"ui","surface":"answer","node":{"id":"answer-think-0","ui":"reasoning","props":{"text":"Two invoices are late."},"status":"streaming","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"answer-think-0","ui":"reasoning","props":{"text":"Two invoices are late.","duration_ms":0},"status":"done","origin":"model"}}
+{"type":"text","surface":"answer","delta":"Two invoices are **over"}
+{"type":"text","surface":"answer","delta":"due**.\n"}
+{"type":"ui","surface":"answer","node":{"id":"late","ui":"table","props":{},"status":"streaming","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"late","ui":"table","props":{"columns":["Invoice","Amount"],"rows":[["INV-7"]]},"status":"streaming","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"late","ui":"table","props":{"columns":["Invoice","Amount"],"rows":[["INV-7",1200],["INV-9",430]]},"status":"done","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"todo","ui":"buttons","props":{},"status":"streaming","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"todo","ui":"buttons","props":{"items":[{"label":"Remind both","action":"rem"}]},"status":"streaming","origin":"model"}}
+{"type":"ui","surface":"answer","node":{"id":"todo","ui":"buttons","props":{"items":[{"label":"Remind both","action":"remind","data":{"ids":[7,9]}}]},"status":"done","origin":"model"}}
+{"type":"text","surface":"answer","delta":"Shall I write"}
+{"type":"text","surface":"answer","delta":" to them?"}
+{"type":"ui","surface":"answer","node":{"id":"total","ui":"stat","props":{"label":"Overdue","value":"$1,630"},"status":"done"}}
+{"type":"ui","surface":"answer","node":{"id":"note","ui":"callout","props":{"text":"Draft","level":"info"},"status":"done"}}
+{"type":"patch","surface":"answer","id":"total","props":{"value":"$1,630","delta":"-2","trend":"down"}}
+{"type":"remove","surface":"answer","id":"note"}
+{"type":"done","surface":"answer","status":"done"}
+{"type":"ui","surface":"answer","node":{"id":"todo","ui":"buttons","props":{"items":[{"label":"Remind both","action":"remind","data":{"ids":[7,9]}}]},"status":"done","origin":"model","resolved":{"label":"Remind both","values":{}}}}
+{"type":"open","protocol":"1.0","surface":"scratch","role":"assistant"}
+{"type":"text","surface":"scratch","delta":"temporary"}
+{"type":"delete","surface":"scratch"}

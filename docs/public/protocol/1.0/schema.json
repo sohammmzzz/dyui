@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DyUI protocol 1.0",
+  "$defs": {
+    "AgentMessage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Thread"
+        },
+        {
+          "$ref": "#/$defs/Open"
+        },
+        {
+          "$ref": "#/$defs/Text"
+        },
+        {
+          "$ref": "#/$defs/Ui"
+        },
+        {
+          "$ref": "#/$defs/Patch"
+        },
+        {
+          "$ref": "#/$defs/Remove"
+        },
+        {
+          "$ref": "#/$defs/Done"
+        },
+        {
+          "$ref": "#/$defs/Delete"
+        },
+        {
+          "$ref": "#/$defs/Error"
+        }
+      ]
+    },
+    "AppMessage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Message"
+        },
+        {
+          "$ref": "#/$defs/Action"
+        },
+        {
+          "$ref": "#/$defs/Resume"
+        }
+      ]
+    },
+    "Thread": {
+      "type": "object",
+      "description": "Names the conversation. Send its id back with the next message.",
+      "properties": {
+        "type": {
+          "const": "thread"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "thread": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "thread"
+      ]
+    },
+    "Open": {
+      "type": "object",
+      "description": "Starts a surface: one answer (or, when resuming, one user message).",
+      "properties": {
+        "type": {
+          "const": "open"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "role": {
+          "enum": [
+            "assistant",
+            "user"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "surface"
+      ]
+    },
+    "Text": {
+      "type": "object",
+      "description": "Appends Markdown to the surface.",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "delta": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "surface",
+        "delta"
+      ]
+    },
+    "Ui": {
+      "type": "object",
+      "description": "Adds a component, or replaces the one with the same id.",
+      "properties": {
+        "type": {
+          "const": "ui"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "node": {
+          "$ref": "#/$defs/Node"
+        }
+      },
+      "required": [
+        "type",
+        "surface",
+        "node"
+      ]
+    },
+    "Patch": {
+      "type": "object",
+      "description": "Changes some props of a component; null clears one.",
+      "properties": {
+        "type": {
+          "const": "patch"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "props": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "type",
+        "surface",
+        "id",
+        "props"
+      ]
+    },
+    "Remove": {
+      "type": "object",
+      "description": "Takes a component off the surface.",
+      "properties": {
+        "type": {
+          "const": "remove"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "type",
+        "surface",
+        "id"
+      ]
+    },
+    "Done": {
+      "type": "object",
+      "description": "The answer is complete.",
+      "properties": {
+        "type": {
+          "const": "done"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "cancelled",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "surface",
+        "status"
+      ]
+    },
+    "Delete": {
+      "type": "object",
+      "description": "Takes the whole surface off the screen.",
+      "properties": {
+        "type": {
+          "const": "delete"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        }
+      },
+      "required": [
+        "type",
+        "surface"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "description": "Something went wrong. `message` is written for users.",
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "message"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "description": "The user said something.",
+      "properties": {
+        "type": {
+          "const": "message"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thread": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "context": {
+          "type": "object"
+        },
+        "renderer": {
+          "$ref": "#/$defs/Renderer"
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "text"
+      ]
+    },
+    "Action": {
+      "type": "object",
+      "description": "The user used a component.",
+      "properties": {
+        "type": {
+          "const": "action"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thread": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        },
+        "values": {
+          "type": "object"
+        },
+        "renderer": {
+          "$ref": "#/$defs/Renderer"
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "surface",
+        "id",
+        "action"
+      ]
+    },
+    "Resume": {
+      "type": "object",
+      "description": "Send this conversation again, from the start.",
+      "properties": {
+        "type": {
+          "const": "resume"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "thread": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "renderer": {
+          "$ref": "#/$defs/Renderer"
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "thread"
+      ]
+    },
+    "Renderer": {
+      "type": "object",
+      "description": "What the app can draw. Leave it out for every built-in component.",
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The built-in components it draws."
+        },
+        "native": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Custom components it draws itself."
+        }
+      }
+    },
+    "Node": {
+      "type": "object",
+      "description": "One component. Nodes also nest inside props (the children of tabs and accordion items).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ui": {
+          "type": "string",
+          "description": "The component's name in the catalog."
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        },
+        "status": {
+          "enum": [
+            "streaming",
+            "done",
+            "error"
+          ],
+          "description": "streaming: props may be incomplete."
+        },
+        "error": {
+          "type": "string"
+        },
+        "origin": {
+          "const": "model",
+          "description": "Set when the model wrote it, so its data is model-chosen."
+        },
+        "resolved": {
+          "type": "object",
+          "description": "Set once the user has answered it.",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "values": {
+              "type": "object"
+            }
+          }
+        },
+        "native": {
+          "const": true,
+          "description": "A custom component the app draws itself."
+        },
+        "actions": {
+          "type": "array",
+          "description": "What a native component may send back.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "action": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "action",
+              "data"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "ui",
+        "props"
+      ]
+    }
+  }
+}

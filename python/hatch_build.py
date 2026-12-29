@@ -27,7 +27,7 @@ from pathlib import Path
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 _WEB_INPUTS = ("src", "public", "index.html", "gallery.html", "package.json", "package-lock.json",
-               "vite.config.ts", "tsconfig.json")
+               "vite.config.ts", "vite.embed.config.ts", "tsconfig.json")
 
 
 def _newest_mtime(web: Path) -> float:

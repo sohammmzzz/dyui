@@ -17,6 +17,7 @@ from typing import Any, Callable, Literal, Optional, Sequence, Union
 
 from .chat import Action, Chat, Feedback, File, Message, Starter, Turn, iterate
 from .genui import Catalog, action_text
+from .protocol.turn import drawable
 from .store import make_store, now_ms
 from .store.base import DEFAULT_TITLE
 from .ui.base import Component
@@ -84,6 +85,10 @@ class App:
             host (the model can show web pictures). Set ``False`` when conversations
             hold private data: a prompt-injected model could otherwise put that data
             in an image URL that loads by itself. Uploaded files still show.
+        protocol: Also serve this app to other apps over the DyUI protocol, at
+            ``/api/protocol/``: ``True`` for pages on the same origin, or the list of
+            origins whose pages may connect (e.g. ``["https://app.example.com"]``).
+            To mount it inside an existing Python server instead, see :meth:`endpoint`.
     """
 
     def __init__(
@@ -108,6 +113,7 @@ class App:
         embed_origins: Sequence[str] = (),
         csp: Union[bool, str] = True,
         remote_images: bool = True,
+        protocol: Union[bool, Sequence[str]] = False,
     ) -> None:
         self.title = title
         self.description = description
@@ -132,6 +138,9 @@ class App:
             raise ValueError("csp must be True, False or a policy string")
         self.csp = csp
         self.remote_images = bool(remote_images)
+        if isinstance(protocol, str):
+            raise TypeError("protocol must be True, False or a list of origins")
+        self._protocol = self.endpoint(origins=() if protocol is True else protocol) if protocol else None
         _register_caller_dir()
         self._persist = persist
         self._store: Any = None
@@ -202,14 +211,14 @@ class App:
         Rebuilt on every access, so the prompt always reflects the live registry.
         """
         if self.components == "all":
-            builtins = list(LLM_BUILTINS)
+            builtins: list[type[Component]] = list(LLM_BUILTINS)
         elif not self.components:
             builtins = []
         else:
             wanted = {c if isinstance(c, str) else c.__dyui__.name for c in self.components}
             builtins = [c for c in LLM_BUILTINS if c.__dyui__.name in wanted]
             builtins += [c for c in self.components if isinstance(c, type) and c not in builtins and c not in LLM_BUILTINS]
-        return Catalog([*builtins, *self._custom])
+        return Catalog([*drawable(builtins), *self._custom])
 
     @property
     def render_catalog(self) -> Catalog:
@@ -225,7 +234,7 @@ class App:
         ``invalid``) are excluded — the LLM can never produce HTML. Developers
         render ``ui.Html`` by yielding the component instance.
         """
-        return Catalog([*LLM_BUILTINS, *self._custom])
+        return Catalog([*drawable(list(LLM_BUILTINS)), *self._custom])
 
     # ------------------------------------------------------------ store
     @property
@@ -358,7 +367,7 @@ class App:
                             label=a.get("label", ""), message_id=a.get("message_id", ""),
                             component_id=a.get("component_id", ""), from_model=bool(a.get("from_model")))
             text = meta.get("llm_text", text)
-        msg = Message(id=user_msg["id"], text=text, files=files, action=action)
+        msg = Message(id=user_msg["id"], text=text, files=files, action=action, context=turn.context)
         chat = self._chat(turn, thread, messages)
         await self._run_handler(turn, self._on_message, msg, chat)
         await self._auto_title(turn, thread, text if not action else action.label or text)
@@ -536,6 +545,34 @@ class App:
                 log.warning("dyui: @app.on_feedback can't send messages (there is no reply stream); "
                             "yielded items / chat.send() calls were ignored.")
         return None
+
+    # ------------------------------------------------------------ protocol
+    def endpoint(self, *, user: Optional[Handler] = None, origins: Sequence[str] = ()) -> Any:
+        """This app as a DyUI protocol endpoint, to mount inside an existing server.
+
+        Your handlers run unchanged; the page is your own, and DyUI only sends it
+        messages. ``GET dyui.js`` under the mount is the renderer for that page.
+
+        Args:
+            user: ``(request) -> str | None`` (sync or async): who is asking, from your
+                own auth. Conversations belong to that user; ``None`` answers 401.
+                Without it, DyUI tells browsers apart with its own cookie.
+            origins: Other origins whose pages may connect. Only the endpoint's own
+                origin may by default.
+
+        Returns:
+            An ASGI app.
+
+        Example:
+            >>> from fastapi import FastAPI
+            >>> import dyui
+            >>> bot = dyui.App(title="Ops", persist=False)
+            >>> server = FastAPI()
+            >>> server.mount("/agent", bot.endpoint(user=lambda request: "u1"))
+        """
+        from .protocol.endpoint import create_endpoint
+
+        return create_endpoint(self, user=user, origins=origins)
 
     # ------------------------------------------------------------ ASGI
     def asgi(self) -> Any:

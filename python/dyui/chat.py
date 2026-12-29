@@ -97,12 +97,16 @@ class Message:
             is the LLM-friendly form ``"[action:name] {...}"``.
         files: Uploaded files.
         action: Set when this turn came from an action with no handler.
+        context: What the app around the agent sent along (the page the user is on, a
+            selected record…), when the message came over the protocol. It comes from
+            the browser: treat it like user input.
     """
 
     id: str
     text: str
     files: list[File] = field(default_factory=list)
     action: Optional[Action] = None
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -135,6 +139,7 @@ class Turn:
         self.thread = thread
         self.queue = queue
         self.message: Optional[dict[str, Any]] = None
+        self.context: dict[str, Any] = {}
         self._parser: Optional[FenceParser] = None
         self._used_ids: set[str] = set()
         self._started = 0.0

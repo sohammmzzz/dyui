@@ -1,7 +1,7 @@
 """The ``dyui`` command-line interface.
 
 Commands: ``run``, ``new``, ``demo``, ``catalog``, ``agent`` (and ``claude``, ``gemini``,
-``codex``, ``qwen``, ``antigravity``, ``kimi``, ``opencode``, ``cursor``), ``version``.
+``codex``, ``qwen``, ``antigravity``, ``kimi``, ``opencode``, ``cursor``), ``renderer``, ``version``.
 """
 from __future__ import annotations
 
@@ -310,6 +310,20 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return code
 
 
+def cmd_renderer(args: argparse.Namespace) -> int:
+    source = Path(__file__).parent / "_static" / "embed"
+    if not (source / "dyui.js").is_file():
+        print("dyui: this install has no built renderer. In a source checkout, run:  "
+              "cd web && npm install && npm run build:py", file=sys.stderr)
+        return 1
+    dest = Path(args.dir)
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("dyui.js", "dyui.d.ts"):
+        shutil.copyfile(source / name, dest / name)
+        print(dest / name)
+    return 0
+
+
 def cmd_version(_: argparse.Namespace) -> int:
     print(f"dyui {__version__}")
     return 0
@@ -384,6 +398,12 @@ def build_parser() -> argparse.ArgumentParser:
     mi.add_argument("--print", action="store_true", help="print the config snippet instead of writing it")
     mi.add_argument("-y", "--yes", action="store_true", help="allow user-level config changes (Codex) without asking")
     mi.set_defaults(func=cmd_mcp)
+
+    e = sub.add_parser("renderer", help="copy the protocol renderer (dyui.js) into your frontend",
+                       description="Write dyui.js and dyui.d.ts, the renderer an existing app uses to show an "
+                                   "agent's components, into a folder. Run it again after upgrading dyui.")
+    e.add_argument("dir", nargs="?", default=".", help="the folder (default: here)")
+    e.set_defaults(func=cmd_renderer)
 
     v = sub.add_parser("version", help="print the version")
     v.set_defaults(func=cmd_version)

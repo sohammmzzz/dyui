@@ -81,7 +81,7 @@ Give a component a stable `id` and yield it again to update it in place:
 `dyui.App(title, *, description, welcome, placeholder, logo, theme="system"|"light"|"dark",
 accent="indigo", starters=[...], components="all"|[names]|None, persist=True|"path.db"|False|Store,
 password=None, uploads=True, feedback=True, history=True, max_upload_mb=20, data_dir=None,
-embed_origins=(), csp=True)`
+embed_origins=(), csp=True, protocol=False)`
 
 - `starters`: strings or `dyui.Starter(label, message, icon="plane")`.
 - `components=[...]` limits which built-ins the model may use.
@@ -100,7 +100,8 @@ embed_origins=(), csp=True)`
 | `await chat.ask(component, timeout=None)` | render an interactive component and wait for the answer |
 | `await chat.set_title(title)` | set the conversation title |
 
-`msg` has `id`, `text`, `files` (each with `name`, `type`, `size`, `path`, `url`) and `action`.
+`msg` has `id`, `text`, `files` (each with `name`, `type`, `size`, `path`, `url`), `action` and
+`context` (what an existing app sent along; `{}` in DyUI's own chat page).
 
 ## Models: `dyui.llm.stream`
 
@@ -280,7 +281,25 @@ graph has a checkpointer, send only the new message:
 
 ### C. Integrate DyUI into an existing web service
 
-`app` is an ASGI application.
+`app` is an ASGI application. First decide where the answers should appear.
+
+**In the service's own pages** (its layout, sign-in and styles stay; this is usually what "add an
+agent to my app" means):
+
+- Python server: `server.mount("/agent", app.endpoint(user=current_user))`, where `user` takes the
+  request and returns the signed-in user's id, or `None`. Never return `True` or a constant.
+- Page: `import { connect } from "/agent/dyui.js"`, then
+  `connect("/agent", {target, context: () => ({page: "orders"})}).send(text)`. With a bundler, run
+  `dyui renderer <dir>` and import the copy.
+- `msg.context` is what the page sent. It's user input.
+- Agent on another origin: `app.endpoint(origins=["https://app.example.com"])`, or
+  `dyui.App(protocol=[...])` when it runs on its own (endpoint `/api/protocol/`).
+- Match the design with CSS: `.dyui { --dy-accent: ...; --dy-radius: ... }`.
+- A component the service already has: `native = True` on the Python class, and
+  `components: {name(element, node, {action}) {...}}` in the page. Set text with `textContent`.
+- Backend that isn't Python, or has its own routes: `dyui.protocol.Surface`, or the JSON messages.
+
+**As DyUI's own chat page**, next to the service:
 
 - Standalone: `uvicorn app:app --host 0.0.0.0 --port 8000 --proxy-headers`.
 - Inside FastAPI or Starlette: `api.mount("/chat", dyui_app)`. Verify the mounted app loads in a

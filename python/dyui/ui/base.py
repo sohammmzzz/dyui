@@ -44,7 +44,7 @@ _MODEL_CONFIG = ConfigDict(
     allow_inf_nan=False,  # NaN / Infinity aren't valid JSON; they'd break the stream and storage
 )
 
-_CONFIG_KEYS = ("name", "group", "description", "examples", "llm", "positional", "varargs", "hint")
+_CONFIG_KEYS = ("name", "group", "description", "examples", "llm", "positional", "varargs", "hint", "native")
 
 _REGISTRY: dict[str, type["Component"]] = {}
 
@@ -89,6 +89,8 @@ class ComponentInfo:
         positional: Prop names bound to leading positional constructor args.
         varargs: Prop that collects remaining positional args (e.g. ``children``).
         hint: Extra usage hint appended to tool descriptions (structured mode).
+        native: An existing app may draw this custom component itself (see
+            :mod:`dyui.protocol`); its props are then sent to the browser as they are.
     """
 
     name: str
@@ -102,6 +104,7 @@ class ComponentInfo:
     positional: tuple[str, ...]
     varargs: Optional[str]
     hint: str = ""
+    native: bool = False
 
 
 def _namespace_annotations(namespace: Mapping[str, Any]) -> dict[str, Any]:
@@ -210,6 +213,7 @@ def _build_info(cls: type, bases: tuple[type, ...], config: dict[str, Any]) -> C
         positional=tuple(config.get("positional", parent.positional if parent.name else ())),
         varargs=config.get("varargs", parent.varargs if parent.name else None),
         hint=" ".join(str(config.get("hint") or "").split()),
+        native=custom and bool(config.get("native", parent.native if parent.name else False)),
     )
 
 
@@ -320,7 +324,9 @@ class Component(BaseModel, metaclass=ComponentMeta):
     Class-level options (plain class attributes): ``name`` (LLM name; default
     snake_case of the class name), ``description`` (default: first docstring
     paragraph), ``examples``, ``group``, ``llm`` (False hides it from the LLM),
-    ``positional`` (prop names accepted positionally).
+    ``positional`` (prop names accepted positionally), ``native`` (True lets an
+    existing app that connects over the protocol draw the component itself, from
+    its raw props; ``render()`` stays the fallback).
 
     Pass ``id="..."`` to the constructor to give the rendered node a stable id;
     yielding another component with the same id replaces it in place.
@@ -413,6 +419,10 @@ class Component(BaseModel, metaclass=ComponentMeta):
             child = _normalize_render(self.render(), type(self).__name__)
             node = child._node(nid)
             node.setdefault("props", {})["__component__"] = info.name
+            if info.native:
+                # for apps that draw it themselves (dyui.protocol); the server never sends
+                # this to DyUI's own page (see without_native)
+                node["props"][NATIVE_KEY] = self.model_dump(mode="json", exclude_none=True)
             return node
         props: dict[str, Any] = {}
         children: list[Any] | None = None
@@ -432,6 +442,19 @@ class Component(BaseModel, metaclass=ComponentMeta):
 
     def _finish_node(self, node: dict[str, Any]) -> dict[str, Any]:
         return node
+
+
+NATIVE_KEY = "__native__"
+
+
+def without_native(value: Any) -> Any:
+    """A copy of a node (or of anything holding nodes) without the raw props kept for
+    ``native = True`` components, which only an app that draws them may receive."""
+    if isinstance(value, Mapping):
+        return {k: without_native(v) for k, v in value.items() if k != NATIVE_KEY}
+    if isinstance(value, (list, tuple)):
+        return [without_native(v) for v in value]
+    return value
 
 
 def _normalize_render(out: Any, owner: str) -> Component:

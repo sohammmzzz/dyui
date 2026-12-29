@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .._jsonsafe import finite
 from ..chat import Turn
+from ..ui.base import without_native
 
 if TYPE_CHECKING:  # pragma: no cover
     from ..app import App
@@ -29,6 +30,7 @@ __all__ = ["create_server"]
 STATIC_DIR = Path(__file__).resolve().parent.parent / "_static"
 UID_COOKIE = "dyui_uid"
 AUTH_COOKIE = "dyui_auth"
+PROTOCOL_PATH = "/api/protocol"       # App(protocol=...)
 HEARTBEAT_S = 15.0
 MAX_JSON_BYTES = 1024 * 1024          # JSON API bodies (a chat message is far smaller)
 LOGIN_WINDOW_S = 300.0                # failed-login throttle window...
@@ -376,10 +378,16 @@ def _frame(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {payload}\n\n"
 
 
-def _sse(app: "App", run: Callable[[Turn], Awaitable[Any]]) -> StreamingResponse:
+def _app_frame(item: tuple[str, Any]) -> str:
+    event, data = item
+    return _frame(event, without_native(data) if event == "ui" else data)
+
+
+def _sse(app: "App", run: Callable[[Turn], Awaitable[Any]], *, new_turn: Callable[..., Turn] = Turn,
+         frame: Callable[[Any], str] = _app_frame, last: str | None = _frame("done", {})) -> StreamingResponse:
     """Stream a turn's events; cancel the handler if the client disconnects."""
     queue: asyncio.Queue[Any] = asyncio.Queue()
-    turn = Turn(app, {"id": ""}, queue)
+    turn = new_turn(app, {"id": ""}, queue)
 
     async def runner() -> None:
         try:
@@ -403,8 +411,9 @@ def _sse(app: "App", run: Callable[[Turn], Awaitable[Any]]) -> StreamingResponse
                     continue
                 if item is None:
                     break
-                yield _frame(*item)
-            yield _frame("done", {})
+                yield frame(item)
+            if last:
+                yield last
         finally:
             if not task.done():
                 task.cancel()
@@ -494,7 +503,7 @@ def create_server(app: "App") -> Any:
             # it any more (the server restarted / crashed): don't show it streaming forever
             if m.get("status") == "streaming" and m.get("id") not in live:
                 m["status"] = "cancelled"
-        return finite({**_summary(t), "messages": [_public(m) for m in msgs]})
+        return finite({**_summary(t), "messages": [without_native(_public(m)) for m in msgs]})
 
     @api.patch("/api/threads/{thread_id}")
     async def rename_thread(thread_id: str, request: Request) -> Any:
@@ -672,7 +681,26 @@ def create_server(app: "App") -> Any:
         return cached["value"]
 
     inner = _BodyLimitMiddleware(api, limit_for)
-    return _IdentityMiddleware(_SecurityMiddleware(inner, csp=csp, frame_ancestors=embed))
+    server = _IdentityMiddleware(_SecurityMiddleware(inner, csp=csp, frame_ancestors=embed))
+    if app._protocol is None:
+        return server
+    return _with_protocol(server, app._protocol)
+
+
+def _with_protocol(server: Any, endpoint: Any) -> Any:
+    """Route ``/api/protocol/…`` to the endpoint, which has its own origin rules."""
+
+    async def route(scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            root = scope.get("root_path", "")
+            path = scope.get("path", "")
+            inside = path[len(root):] if root and path.startswith(root) else path
+            if inside == PROTOCOL_PATH or inside.startswith(PROTOCOL_PATH + "/"):
+                await endpoint({**scope, "root_path": path[: len(path) - len(inside)] + PROTOCOL_PATH}, receive, send)
+                return
+        await server(scope, receive, send)
+
+    return route
 
 
 def _html_escape(s: str) -> str:

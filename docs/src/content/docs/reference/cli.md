@@ -73,6 +73,14 @@ dyui claude init [target]
 
 Shortcuts for `dyui agent <name>`. With `init`, the agent designs custom components for `target` (default: the app DyUI discovers): it proposes components, asks you to confirm, and implements them.
 
+## `dyui renderer`
+
+```bash
+dyui renderer [dir]
+```
+
+Copies `dyui.js` and its TypeScript types into `dir` (default: the current directory), for a frontend that shows a DyUI agent's answers in its own pages. Run it again after you upgrade `dyui`. See [Add to an existing app](../../integrations/existing-app/).
+
 ## `dyui version`
 
 Prints the installed version.

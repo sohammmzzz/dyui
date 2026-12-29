@@ -30,6 +30,11 @@ PAGES: list[tuple[str, str, str, list[str]]] = [
     ("genui", "dyui.genui", "The streaming fence parser, partial JSON, validation and history serialization.",
      ["genui.parser.FenceParser", "genui.parser.parse_text", "genui.partial_json.parse_partial",
       "genui.history.serialize_history", "genui.history.action_text", "genui.validate.repair_message"]),
+    ("protocol", "dyui.protocol", "Build and check UI protocol messages in any Python backend.",
+     ["protocol.surface.Surface", "protocol.messages.parse_request", "protocol.messages.Request",
+      "protocol.messages.Renderer", "protocol.messages.ProtocolError", "protocol.messages.encode_sse",
+      "protocol.messages.encode_jsonl", "protocol.messages.wire_node", "protocol.schema.message_schema",
+      "protocol.schema.manifest"]),
     ("store", "Stores", "Persistence: the Store protocol, SQLite and in-memory stores.",
      ["store.base.Store", "store.sqlite.SQLiteStore", "store.memory.MemoryStore"]),
 ]
@@ -43,6 +48,10 @@ PUBLIC_NAMES = {
     "llm._providers.Provider": "dyui.llm.Provider", "llm._errors.MissingDependencyError": "dyui.llm.MissingDependencyError",
     "integrations.langgraph.stream": "dyui.integrations.langgraph.stream",
     "integrations.langgraph.emit": "dyui.integrations.langgraph.emit",
+    "protocol.surface.Surface": "dyui.protocol.Surface",
+    **{f"protocol.messages.{n}": f"dyui.protocol.{n}" for n in
+       ("parse_request", "Request", "Renderer", "ProtocolError", "encode_sse", "encode_jsonl", "wire_node")},
+    **{f"protocol.schema.{n}": f"dyui.protocol.{n}" for n in ("message_schema", "manifest")},
     "store.base.Store": "dyui.store.Store", "store.sqlite.SQLiteStore": "dyui.store.SQLiteStore",
     "store.memory.MemoryStore": "dyui.store.MemoryStore",
 }

@@ -2,6 +2,18 @@
 
 All notable changes to DyUI are documented here. DyUI follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Use DyUI inside an app you already have.** A small, versioned [UI protocol](https://sohammmzzz.github.io/dyui/reference/ui-protocol/), in the spirit of A2UI, carries an agent's answers to any page as JSON. `app.endpoint(user=...)` mounts an agent in an existing FastAPI or Starlette server with your own sign-in; `App(protocol=[...])` serves it to other origins; and `dyui.js` draws the components in your page, in a shadow root, with your fonts and colors: `connect("/agent", {target})` or `<dyui-view endpoint="/agent">`. See [Add to an existing app](https://sohammmzzz.github.io/dyui/integrations/existing-app/).
+- `native = True` on a custom component lets that app draw it with its own code; `render()` stays the version for everywhere else.
+- `msg.context`: what the app says about where the user is.
+- `dyui.protocol` builds, checks and encodes the messages in any Python backend, and `dyui renderer` copies `dyui.js` and its types into a frontend.
+- Examples: `examples/existing_app` (a billing app with an agent in it) and `examples/protocol_node` (an agent written in Node).
+
+DyUI's own chat page, its API and existing apps are unchanged; the endpoint exists only when you ask for it.
+
 ## 1.4.0 — 2026-12-23
 
 ### Security

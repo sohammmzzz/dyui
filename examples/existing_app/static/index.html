@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paperlane · Invoices</title>
+    <link rel="stylesheet" href="/static/app.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Paperlane</strong>
+      <nav><a href="#" aria-current="page">Invoices</a><a href="#">Customers</a><a href="#">Reports</a></nav>
+      <span class="who">Asha</span>
+    </header>
+    <main>
+      <section aria-labelledby="title">
+        <h1 id="title">Invoices</h1>
+        <table>
+          <thead><tr><th>Number</th><th>Customer</th><th class="n">Amount</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+      <aside aria-label="Ask about your invoices">
+        <form id="ask">
+          <input name="q" placeholder="Ask about your invoices" autocomplete="off" aria-label="Question" />
+          <button>Ask</button>
+        </form>
+        <p class="hints">
+          <button type="button" data-ask="Which invoices are overdue?">Which are overdue?</button>
+          <button type="button" data-ask="Tell me about this invoice">About this invoice</button>
+        </p>
+        <!-- DyUI draws its answers in here -->
+        <div id="answers"></div>
+      </aside>
+    </main>
+  </body>
+</html>

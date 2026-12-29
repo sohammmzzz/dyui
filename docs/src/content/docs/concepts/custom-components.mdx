@@ -67,6 +67,7 @@ Set these as plain class attributes:
 | `description` | The prompt description (default: first docstring paragraph) |
 | `examples` | Example prop dicts, validated at class creation |
 | `llm = False` | Never offered to the model; your code can still yield it |
+| `native = True` | An [existing app](../../integrations/existing-app/#draw-a-component-yourself) may draw it with its own code. Its fields then go to that app's browser as they are; `render()` stays the version for everywhere else. |
 | `positional = ("airline", "depart")` | Props that can be passed positionally: `Flight("TAP", "Fri 18:05", price=189)` |
 
 ## Using it from Python

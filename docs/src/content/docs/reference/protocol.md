@@ -1,11 +1,11 @@
 ---
-title: Protocol
+title: Chat app API
 description: The HTTP + Server-Sent Events protocol between the DyUI server and the web app.
 sidebar:
-  order: 2
+  order: 3
 ---
 
-You only need this page to build your own frontend or client. The bundled web app implements all of it.
+This is the API behind DyUI's own chat page. You only need it to rebuild that page, with its conversation list, uploads and feedback. To show an agent's answers inside an app you already have, use the [UI protocol](../ui-protocol/) instead: it's smaller, it's versioned, and a renderer comes with it.
 
 All bodies are JSON, and every route is under `/api`. Errors look like `{"error": "message"}` and never include tracebacks. Identity is an anonymous `dyui_uid` cookie that scopes threads per browser. When the app has a `password`, every route except `/api/config`, `/api/login` and `/api/logo` returns `401` without the `dyui_auth` cookie.
 

@@ -14,6 +14,14 @@ Pick another model with `DYUI_MODEL`, e.g. `DYUI_MODEL=anthropic/claude-sonnet-5
 | `bring_your_own_sdk.py` | Raw `openai` client + `app.catalog.prompt()`; yield raw text and DyUI parses the fences. |
 | `local_ollama.py` | A fully local bot via Ollama. |
 
+Two more are whole folders, about using DyUI's components in an app that already exists
+([docs](https://sohammmzzz.github.io/dyui/integrations/existing-app/)):
+
+| folder | shows |
+|---|---|
+| `existing_app/` | A small billing app with its own pages, sign-in and styles, and a DyUI agent mounted in it. No API key: `cd examples/existing_app && uvicorn server:server --port 8010`. |
+| `protocol_node/` | A Node server that speaks the protocol without Python: `cd examples/protocol_node && dyui renderer . && node agent.mjs`. |
+
 ## Structured mode
 
 By default the model writes ```` ```dyui ```` fences, which works with every provider. For OpenAI and

@@ -178,6 +178,26 @@ app.catalog.only("flight", "confirm", "quick_replies")        # per turn, e.g. a
 
 `dyui catalog app.py` prints the exact prompt DyUI will send, with a token estimate.
 
+## Already have an app?
+
+Mount the agent in your server and show its answers in your own page, with your sign-in, fonts
+and colors. A small JSON [protocol](https://sohammmzzz.github.io/dyui/reference/ui-protocol/), in
+the spirit of A2UI, connects the two; the page needs one script and no framework.
+
+```python
+server.mount("/agent", app.endpoint(user=current_user))   # your FastAPI server, your auth
+```
+
+```html
+<div id="answers"></div>
+<script type="module">
+  import { connect } from "/agent/dyui.js";
+  connect("/agent", { target: document.querySelector("#answers") }).send("What's overdue?");
+</script>
+```
+
+[Add to an existing app →](https://sohammmzzz.github.io/dyui/integrations/existing-app/)
+
 ## 36 components, ready to render
 
 | group | components |

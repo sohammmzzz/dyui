@@ -1,0 +1,246 @@
+---
+title: Add to an existing app
+description: Put a DyUI agent inside the app you already have — your pages, your sign-in, your styles.
+sidebar:
+  order: 8
+---
+
+import { Code } from "@astrojs/starlight/components";
+import source from "../../../../examples/integrations/existing_app.py?raw";
+
+DyUI usually serves its own chat page. Read this page when you have an app already and want an agent's answers, with tables, charts, forms and buttons, to appear **inside it**.
+
+The two sides talk over a small [protocol](../../reference/ui-protocol/): your server sends JSON messages that say *what* to show, and one JavaScript file, `dyui.js`, draws them in your page. No iframe, no build step, and no framework needed.
+
+```text
+ your page                      your server
+┌─────────────────┐  question  ┌──────────────────────┐
+│ dyui.js         │ ─────────▶ │ app.endpoint()       │
+│ draws the parts │ ◀───────── │ your @app.on_message │
+└─────────────────┘    JSON    └──────────────────────┘
+```
+
+Code on this page is fragments; the [complete example](#complete-example) is a whole file.
+
+## 1. Mount the agent
+
+The agent is an ordinary DyUI app: same handlers, same components, same `dyui.llm.stream`. Mount it in your server:
+
+```python
+from fastapi import FastAPI
+from agent import app            # your dyui.App
+
+server = FastAPI()               # the server you already have
+server.mount("/agent", app.endpoint(user=current_user))
+```
+
+`user` is a function (sync or async) that takes the request and returns **your** user's id, from your own sign-in. Conversations belong to that user; return `None` to answer `401`. Without `user=`, DyUI tells browsers apart with a cookie of its own.
+
+`app.endpoint()` is an ASGI app, so it mounts in FastAPI, Starlette or any ASGI server. Two other setups:
+
+| Your backend | Do this |
+|---|---|
+| Not Python, or you'd rather run the agent as its own service | `dyui.App(protocol=["https://app.example.com"])` and `dyui run`. The endpoint is at `/api/protocol/`, and pages on the origins you list may connect. |
+| Has its own routes, storage and model calls | Skip `dyui.App` and [write the messages yourself](#any-backend). |
+
+## 2. Connect the page
+
+```html
+<div id="answers"></div>
+
+<script type="module">
+  import { connect } from "/agent/dyui.js";
+
+  const target = document.querySelector("#answers");
+  const agent = connect("/agent", { target });
+  agent.send("Which invoices are overdue?");
+</script>
+```
+
+You keep your own input box, buttons and layout: call `agent.send(text)` from any of them. Answers appear in `target`.
+
+Prefer markup? `<dyui-view endpoint="/agent"></dyui-view>` is the same thing as an element; its connected agent is the element's `agent` property.
+
+| | |
+|---|---|
+| `agent.send(text, {context})` | Ask something. Resolves when the answer is complete. |
+| `agent.stop()` · `agent.reset()` | Stop the answer · start a new conversation |
+| `agent.thread` · `agent.resume(id)` | The conversation's id · show it again after a reload |
+| `agent.on("message" \| "busy" \| "error", fn)` | Listen; returns a function that stops listening |
+| `agent.destroy()` | Take it off the page |
+
+### Tell the agent where the user is
+
+```js
+connect("/agent", {
+  target,
+  context: () => ({ page: "invoices", invoice: selectedId }),
+});
+```
+
+It arrives with every message as `msg.context`. It comes from the browser, so treat it like user input.
+
+### With React, Vue or a bundler
+
+Run `dyui renderer src/vendor` to copy `dyui.js` and its types into your project, and import it from there. In React:
+
+```tsx
+import { useEffect, useRef } from "react";
+import { connect, type Agent } from "./vendor/dyui.js";
+
+export function Answers({ question }: { question: string }) {
+  const target = useRef<HTMLDivElement>(null);
+  const agent = useRef<Agent | null>(null);
+
+  useEffect(() => {
+    agent.current = connect("/agent", { target: target.current! });
+    return () => agent.current?.destroy();
+  }, []);
+  useEffect(() => {
+    if (question) agent.current?.send(question);
+  }, [question]);
+
+  return <div ref={target} />;
+}
+```
+
+Run the command again when you upgrade `dyui`. The file is about 260 KB gzipped and brings its own copy of React, so it doesn't matter which version, or framework, your app uses.
+
+## 3. Make it look like your app
+
+The components use your page's font. Everything else is a CSS variable on `.dyui`:
+
+```css
+.dyui {
+  --dy-accent: #0b6b4f;
+  --dy-radius: 2px;
+  --dy-radius-lg: 2px;
+}
+```
+
+[Theming](../../concepts/theming/) lists the variables. `connect(..., { theme: "dark" })` switches to dark; `"system"` follows the OS. DyUI draws in a shadow root, so its styles can't reach your page and yours can't break it.
+
+### Draw a component yourself
+
+When your app already has an invoice card, use it. Mark the Python component as `native`:
+
+```python
+@app.component
+class InvoiceCard(dyui.Component):
+    """One invoice. Use it when the answer is about a specific invoice."""
+
+    native = True
+
+    number: str
+    customer: str
+
+    def render(self):            # for pages that don't draw it themselves
+        return ui.Card(self.customer, actions=[ui.Button("Open", action="open_invoice")])
+```
+
+and give the page a function that draws it:
+
+```js
+connect("/agent", {
+  target,
+  components: {
+    invoice_card(element, node, { action }) {
+      const button = document.createElement("button");
+      button.textContent = `${node.props.customer} · ${node.props.number}`;
+      button.onclick = () => action("open_invoice");
+      element.append(button);
+    },
+  },
+});
+```
+
+`element` is in your page, not in the shadow root, so your stylesheet applies. The third argument sends one of the actions `render()` declares. With `native = True` the component's fields go to the browser as they are, so leave out anything the user shouldn't see.
+
+The same option replaces a built-in (`components: { table: myTable }`) or switches one off (`{ code: false }`). The agent is told what the page can draw, so the model isn't offered the rest.
+
+### Handle a click in the page
+
+Clicks go to your `@app.on_action` handlers. To handle one in the browser instead, for example to open a record:
+
+```js
+connect("/agent", {
+  target,
+  actions: { open_invoice: ({ data }) => router.push(`/invoices/${encodeURIComponent(data.number)}`) },
+});
+```
+
+These run only for components your Python code made. A model can name any action, so for its components write `{ run: fn, model: true }`, and check the data.
+
+## Any backend
+
+`dyui.protocol` builds the messages without `dyui.App`: no storage, no routes, just JSON.
+
+```python
+from dyui import ui
+from dyui.protocol import Surface, encode_sse, parse_request
+
+@server.post("/agent/")
+async def answer(request: Request):
+    req = parse_request(await request.json())
+    surface = Surface(renderer=req.renderer)
+
+    async def stream():
+        async for chunk in my_model(req.text, system=surface.catalog.prompt()):
+            for event in encode_sse(surface.add(chunk)):       # model text, components included
+                yield event
+        for event in encode_sse(surface.add(ui.Stat("Overdue", "$4,280")) + surface.done()):
+            yield event
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+```
+
+`surface.dump()` and `Surface.load(...)` keep a surface between requests, and `surface.action(req)` checks a click against what the surface really shows.
+
+From another language, send the JSON yourself: the [protocol reference](../../reference/ui-protocol/) has every message and a JSON Schema. [`examples/protocol_node`](https://github.com/sohammmzzz/dyui/tree/main/examples/protocol_node) is a Node server in about 80 lines.
+
+Already have a WebSocket or another connection? Use the renderer alone:
+
+```js
+import { createRenderer } from "/dyui.js";
+
+const renderer = createRenderer(target, {
+  onAction: (action) => socket.send(JSON.stringify({ protocol: "1.0", type: "action", ...action })),
+  onReply: (text) => socket.send(JSON.stringify({ protocol: "1.0", type: "message", text })),
+});
+socket.onmessage = ({ data }) => renderer.push(JSON.parse(data));
+```
+
+## Security
+
+- **Your page stays yours.** The agent sends data, never HTML or scripts. `ui.Html` components aren't sent.
+- **Origins.** A page on another origin can connect only if you list it: `app.endpoint(origins=["https://app.example.com"])`.
+- **Images.** Pictures, audio and video that the *model* chose load by themselves only from your own origin, because a manipulated model could hide conversation text in an image address. Allow hosts with `connect(..., { media: ["cdn.example.com"] })`.
+- **Actions.** The server checks each click against its own copy of the component, exactly as in the chat app. See [Actions](../../concepts/actions/).
+- **Content-Security-Policy.** `dyui.js` works under a strict policy: `script-src` and `connect-src` need the agent's origin, and no `unsafe-inline` is needed.
+
+## What it doesn't do
+
+File uploads, the conversation list, edit, regenerate and feedback belong to DyUI's own chat page and aren't part of the protocol. If you want all of that inside another site, [embed the whole chat](../../deploy/production/#security-headers) with `App(embed_origins=[...])`.
+
+## Complete example
+
+A server with its own page, and an agent added to it. It needs no API key.
+
+<Code code={source} lang="python" title="main.py" />
+
+1. Save it as `main.py` in a new, empty file, or [download it](../../examples/integrations/existing-app/app.py).
+2. Run it:
+
+   ```bash
+   pip install dyui
+   uvicorn main:server --port 8010
+   ```
+
+3. Open [http://localhost:8010](http://localhost:8010), click the button, then **Pack them**.
+
+[`examples/existing_app`](https://github.com/sohammmzzz/dyui/tree/main/examples/existing_app) is a larger one: a small billing app with sign-in, its own invoice card, and an agent that knows which row is selected.
+
+## See also
+
+- [UI protocol](../../reference/ui-protocol/): the messages, and how they compare with A2UI.
+- [Custom components](../../concepts/custom-components/).

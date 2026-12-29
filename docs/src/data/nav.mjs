@@ -39,6 +39,7 @@ export const SECTIONS = [
   {
     label: "Integrations",
     items: [
+      { label: "Add to an existing app", link: "/integrations/existing-app/" },
       { label: "Models & providers", link: "/integrations/overview/" },
       { label: "OpenAI", link: "/integrations/openai/" },
       { label: "Anthropic", link: "/integrations/anthropic/" },
@@ -71,7 +72,8 @@ export const SECTIONS = [
     label: "Reference",
     items: [
       { label: "CLI", link: "/reference/cli/" },
-      { label: "Protocol", link: "/reference/protocol/" },
+      { label: "UI protocol", link: "/reference/ui-protocol/" },
+      { label: "Chat app API", link: "/reference/protocol/" },
       { label: "Python API", api: true },
     ],
   },

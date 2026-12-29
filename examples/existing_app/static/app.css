@@ -1,0 +1,33 @@
+/* Paperlane's own look: nothing in here knows about DyUI, except the last rule. */
+:root { --ink: #1d2b24; --muted: #5d6f66; --line: #d5ded8; --brand: #0b6b4f; --paper: #f4f8f5; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Trebuchet MS", "Gill Sans", Verdana, sans-serif; color: var(--ink); background: var(--paper); }
+button { background: var(--brand); color: white; border: 0; border-radius: 3px; padding: 8px 14px; font: inherit; cursor: pointer; text-transform: uppercase; }
+header { display: flex; align-items: center; gap: 28px; padding: 14px 28px; background: var(--brand); color: white; }
+header a { color: #cfe8dd; margin-right: 18px; text-decoration: none; }
+header a[aria-current] { color: white; border-bottom: 2px solid; }
+.who { margin-left: auto; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 28px; padding: 28px; align-items: start; }
+section, aside { background: white; border: 1px solid var(--line); border-radius: 3px; padding: 22px; min-width: 0; }
+h1 { margin: 0 0 14px; font-size: 22px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: normal; }
+.n { text-align: right; }
+tbody tr { cursor: pointer; }
+tbody tr.selected { background: #e3f1ea; }
+.late { color: #a33a1c; }
+#ask { display: flex; gap: 8px; }
+#ask input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; font: inherit; }
+.hints { margin: 10px 0 18px; }
+.hints button { background: none; color: var(--brand); padding: 0; margin-right: 14px; text-transform: none; text-decoration: underline; }
+
+/* the app's own invoice card, used by its pages and by the agent's answers alike */
+.ticket { border-left: 4px solid var(--brand); background: var(--paper); padding: 14px 16px; }
+.ticket h3 { margin: 0; font-size: 16px; }
+.ticket p { margin: 2px 0 12px; color: var(--muted); }
+
+/* DyUI's components, in Paperlane's colours */
+.dyui { --dy-accent: var(--brand); --dy-radius: 3px; --dy-radius-lg: 3px; --dy-border: var(--line); --dy-text: var(--ink); }
+
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }

@@ -9,6 +9,7 @@ import { staggerDelay } from "../../lib/motion";
 import { registry } from "./registry";
 import { Invalid } from "./developer/Invalid";
 import { BloomDelay } from "./util/motion";
+import { useNodeEnv } from "./util/env";
 import { cx, normalizeNode } from "./util/props";
 import type { DyProps } from "./util/types";
 import "./styles/base.css";
@@ -40,6 +41,8 @@ class NodeBoundary extends ReactComponent<{ node: UINode; ctx: NodeContext; chil
 }
 
 export function NodeView({ node, ctx }: DyProps) {
+  const custom = useNodeEnv().override?.(node, ctx);
+  if (custom !== undefined) return <>{custom}</>;
   const n = normalizeNode(node, (node as any)?.id || "node");
   if (!n) return null;
   if (n.ui === "invalid" || n.status === "error") return <Invalid node={n} ctx={ctx} />;

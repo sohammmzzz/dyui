@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageOff, Maximize2 } from "lucide-react";
 import { Bloom } from "../util/motion";
 import { cx, optStr, safeMediaUrl } from "../util/props";
+import { useMedia } from "../util/env";
 import { Skel } from "../util/ui";
 import type { DyProps } from "../util/types";
 import { Lightbox } from "./Lightbox";
@@ -12,6 +13,7 @@ export function BlurImage({ src, alt, className, onLoaded, cover }: { src: strin
   const ref = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
+  const blocked = !useMedia()(src);
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete && el.naturalWidth) {
@@ -19,7 +21,7 @@ export function BlurImage({ src, alt, className, onLoaded, cover }: { src: strin
       onLoaded?.(el.naturalWidth, el.naturalHeight);
     }
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (error)
+  if (error || blocked)
     return (
       <span className={cx("dy-img-fallback", className)}>
         <ImageOff width={18} height={18} aria-hidden />

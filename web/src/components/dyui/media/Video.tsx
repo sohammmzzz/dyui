@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { Bloom } from "../util/motion";
 import { optStr, safeMediaUrl } from "../util/props";
+import { useMedia } from "../util/env";
 import { Skel } from "../util/ui";
 import type { DyProps } from "../util/types";
 import { BlurImage } from "./Image";
@@ -48,6 +49,7 @@ export function Video({ node }: DyProps) {
   const title = optStr(p.title);
   const embed = src ? toEmbed(src) : null;
   const [play, setPlay] = useState(false);
+  const media = useMedia();
   return (
     <Bloom className="dy-c dy-video" data-dy-ui="video">
       <figure className="dy-image-fig">
@@ -76,8 +78,10 @@ export function Video({ node }: DyProps) {
                 </span>
               </button>
             )
+          ) : !media(src) ? (
+            <span className="dy-img-fallback">Video unavailable</span>
           ) : (
-            <video src={src} poster={poster ?? undefined} controls preload="metadata" playsInline />
+            <video src={src} poster={media(poster) ?? undefined} controls preload="metadata" playsInline />
           )}
         </div>
         {caption && <figcaption className="dy-media-caption">{caption}</figcaption>}

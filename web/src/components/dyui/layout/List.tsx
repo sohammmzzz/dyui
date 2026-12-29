@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
 import { BlurImage } from "../media/Image";
@@ -8,6 +8,7 @@ import { useInteraction } from "../util/hooks";
 import { arr, isObj, optStr, safeMediaUrl, str } from "../util/props";
 import { Skel, Spinner } from "../util/ui";
 import type { DyProps } from "../util/types";
+import { PopPresence } from "../util/env";
 import "../styles/layout.css";
 
 /** `list` — rows with optional thumbnail and meta; rows are clickable when they carry an action. */
@@ -46,7 +47,7 @@ export function List({ node, ctx }: DyProps) {
               {it.meta && <span className="dy-row-meta">{it.meta}</span>}
               {it.action && (
                 <span className="dy-row-end" aria-hidden>
-                  <AnimatePresence initial={false} mode="popLayout">
+                  <PopPresence initial={false}>
                     <motion.span
                       key={chosen ? (ia.resolved ? "c" : "s") : "a"}
                       initial={{ opacity: 0, scale: 0.6 }}
@@ -57,7 +58,7 @@ export function List({ node, ctx }: DyProps) {
                     >
                       {chosen ? ia.resolved ? <Check width={16} height={16} strokeWidth={2.6} /> : <Spinner size={15} /> : <ChevronRight width={16} height={16} />}
                     </motion.span>
-                  </AnimatePresence>
+                  </PopPresence>
                 </span>
               )}
             </>

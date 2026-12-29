@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
 import { Bloom } from "../util/motion";
 import { arr, isObj, str } from "../util/props";
 import { Skel } from "../util/ui";
 import type { DyProps } from "../util/types";
+import { PopPresence } from "../util/env";
 import "../styles/interactive.css";
 
 /** `quick_replies` — suggested replies; a click sends the text as the user's message. */
@@ -38,7 +39,7 @@ export function QuickReplies({ node, ctx }: DyProps) {
           >
             <span>{o}</span>
             <span className="dy-qr-icon" aria-hidden>
-              <AnimatePresence initial={false} mode="popLayout">
+              <PopPresence initial={false}>
                 {on ? (
                   <motion.span key="c" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: dur[2], ease }}>
                     <Check width={13} height={13} strokeWidth={2.6} />
@@ -48,7 +49,7 @@ export function QuickReplies({ node, ctx }: DyProps) {
                     <ArrowUpRight width={13} height={13} />
                   </motion.span>
                 )}
-              </AnimatePresence>
+              </PopPresence>
             </span>
           </button>
         );

@@ -1,9 +1,10 @@
 /** Small shared primitives: skeletons, spinner, buttons, resolved note. */
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Check, LoaderCircle } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
 import { cx } from "./props";
+import { PopPresence } from "./env";
 import "../styles/base.css";
 
 export function Skel({ w, h, className, round, style }: { w?: number | string; h?: number | string; className?: string; round?: boolean; style?: CSSProperties }) {
@@ -54,7 +55,7 @@ export const DyButton = forwardRef<HTMLButtonElement, DyBtnProps>(function DyBut
       disabled={disabled}
       {...rest}
     >
-      <AnimatePresence initial={false} mode="popLayout">
+      <PopPresence initial={false}>
         {lead && (
           <motion.span
             key={lead}
@@ -67,7 +68,7 @@ export const DyButton = forwardRef<HTMLButtonElement, DyBtnProps>(function DyBut
             {lead === "spin" ? <Spinner size={size === "sm" ? 14 : 15} /> : lead === "check" ? <Check strokeWidth={2.4} /> : icon}
           </motion.span>
         )}
-      </AnimatePresence>
+      </PopPresence>
       {children}
     </button>
   );
@@ -84,7 +85,7 @@ export function ResolvedNote({ label, tone = "success", sending, children }: { l
       role="status"
     >
       <span className="dy-resolved-icon">
-        <AnimatePresence initial={false} mode="popLayout">
+        <PopPresence initial={false}>
           {sending ? (
             <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.6 }}>
               <Spinner size={13} />
@@ -94,7 +95,7 @@ export function ResolvedNote({ label, tone = "success", sending, children }: { l
               {children ?? <Check width={13} height={13} strokeWidth={2.6} />}
             </motion.span>
           )}
-        </AnimatePresence>
+        </PopPresence>
       </span>
       <span className="dy-resolved-label">{sending ? "Sending…" : label}</span>
     </motion.div>

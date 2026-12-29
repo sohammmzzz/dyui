@@ -105,8 +105,9 @@ export type StreamEvent =
 export type NodeContext = {
   messageId: string;
   threadId: string | null;
-  /** fire a component action (buttons, form, confirm, choice, rating, list rows) */
-  onAction: (req: Omit<ActionRequest, "thread_id" | "message_id">) => void;
+  /** fire a component action (buttons, form, confirm, choice, rating, list rows);
+   *  "handled" means the page dealt with it and the component stays usable */
+  onAction: (req: Omit<ActionRequest, "thread_id" | "message_id">) => void | "handled";
   /** send plain text as a new user message (quick_replies) */
   onReply: (text: string) => void;
   /** false for components in older/finished history where interaction is disabled */

@@ -107,7 +107,7 @@ function mergeNode(prev: UINode, next: UINode): UINode {
   return next;
 }
 
-function upsertNode(parts: Part[], node: UINode): Part[] {
+export function upsertNode(parts: Part[], node: UINode): Part[] {
   const i = parts.findIndex((p) => p.type === "ui" && p.node.id === node.id);
   if (i >= 0) {
     const out = parts.slice();
@@ -137,7 +137,7 @@ function upsertStep(parts: Part[], step: Step): Part[] {
   return [...parts, { type: "step", step }];
 }
 
-function appendText(parts: Part[], delta: string): Part[] {
+export function appendText(parts: Part[], delta: string): Part[] {
   const last = parts[parts.length - 1];
   if (last && last.type === "text") {
     const out = parts.slice();

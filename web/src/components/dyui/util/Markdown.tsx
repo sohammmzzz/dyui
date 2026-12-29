@@ -6,6 +6,7 @@ import { memo, isValidElement, type ReactElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeBlock } from "../content/CodeBlock";
+import { useMedia } from "./env";
 import { cx, safeMediaUrl, safeUrl } from "./props";
 import "../styles/base.css";
 import "../styles/content.css";
@@ -16,6 +17,13 @@ const textOf = (n: ReactNode): string => {
   if (isValidElement(n)) return textOf((n.props as any).children);
   return "";
 };
+
+function MarkdownImage({ src, alt }: { src: string | null; alt: string }) {
+  const allowed = useMedia()(src);
+  if (!src) return null;
+  if (!allowed) return <span>{alt}</span>;
+  return <img src={allowed} alt={alt} loading="lazy" decoding="async" />;
+}
 
 const components: Components = {
   a({ href, children }) {
@@ -28,9 +36,7 @@ const components: Components = {
     );
   },
   img({ src, alt }) {
-    const safe = safeMediaUrl(src);
-    if (!safe) return null;
-    return <img src={safe} alt={alt ?? ""} loading="lazy" decoding="async" />;
+    return <MarkdownImage src={safeMediaUrl(src)} alt={alt ?? ""} />;
   },
   pre({ children }) {
     const child = (Array.isArray(children) ? children[0] : children) as ReactElement<any> | undefined;

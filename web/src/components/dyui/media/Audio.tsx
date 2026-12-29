@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
 import { Bloom } from "../util/motion";
 import { hash, optStr, safeMediaUrl } from "../util/props";
 import type { DyProps } from "../util/types";
+import { PopPresence, useMedia } from "../util/env";
 import "../styles/media.css";
 
 const BARS = 64;
@@ -17,7 +18,7 @@ const clock = (s: number) => {
 /** `audio` — a calm custom player with a deterministic waveform scrubber. */
 export function Audio({ node }: DyProps) {
   const p = node.props;
-  const src = safeMediaUrl(p.src ?? p.url);
+  const src = useMedia()(safeMediaUrl(p.src ?? p.url));
   const title = optStr(p.title) ?? (src ? decodeURIComponent(src.split("/").pop()?.split("?")[0] ?? "") : "") ?? "Audio";
   const ref = useRef<HTMLAudioElement>(null);
   const wave = useRef<HTMLDivElement>(null);
@@ -81,11 +82,11 @@ export function Audio({ node }: DyProps) {
   return (
     <Bloom className="dy-c dy-audio dy-panel" data-dy-ui="audio" data-playing={playing || undefined}>
       <button type="button" className="dy-audio-play" onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={!src || error}>
-        <AnimatePresence initial={false} mode="popLayout">
+        <PopPresence initial={false}>
           <motion.span key={playing ? "pause" : "play"} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: dur[2], ease }} style={{ display: "inline-flex" }}>
             {playing ? <Pause width={17} height={17} fill="currentColor" strokeWidth={0} /> : <Play width={17} height={17} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
           </motion.span>
-        </AnimatePresence>
+        </PopPresence>
       </button>
       <div className="dy-audio-main">
         <div className="dy-audio-top">

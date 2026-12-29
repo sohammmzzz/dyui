@@ -23,7 +23,8 @@ export function useInteraction(node: UINode, ctx: NodeContext) {
       if (disabled) return;
       setPending({ action: req.action, label: req.label, values: req.values, key });
       try {
-        ctx.onAction({ component_id: node.id, action: req.action, label: req.label, data: req.data, values: req.values });
+        const done = ctx.onAction({ component_id: node.id, action: req.action, label: req.label, data: req.data, values: req.values });
+        if (done === "handled") setPending(null); // it ran in the page (no server answer to wait for)
       } catch (e) {
         console.error(e);
       }

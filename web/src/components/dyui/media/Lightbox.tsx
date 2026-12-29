@@ -3,10 +3,14 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
+import { PopPresence, useMedia, useNodeEnv } from "../util/env";
 import "../styles/base.css";
 import "../styles/media.css";
 
 export type LightboxImage = { src: string; alt?: string; caption?: string };
+
+/** On someone else's page a panel may clip or move `position: fixed`; the top layer can't be. */
+const toTopLayer = (el: HTMLElement | null) => void el?.showPopover?.();
 
 /** Full-screen image viewer: Esc closes, ←/→ navigate, focus is returned on close. */
 export function Lightbox({ images, index, onClose, onIndex }: { images: LightboxImage[]; index: number | null; onClose: () => void; onIndex?: (i: number) => void }) {
@@ -14,13 +18,15 @@ export function Lightbox({ images, index, onClose, onIndex }: { images: Lightbox
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
+  const env = useNodeEnv();
+  const media = useMedia();
   const open = index !== null && !!images[index];
   const many = images.length > 1;
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!open) return;
-    lastFocus.current = document.activeElement as HTMLElement;
+    lastFocus.current = (env.root ?? document).activeElement as HTMLElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const t = setTimeout(() => closeRef.current?.focus(), 30);
@@ -35,7 +41,7 @@ export function Lightbox({ images, index, onClose, onIndex }: { images: Lightbox
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [open, index, images.length, many, onClose, onIndex]);
+  }, [open, index, images.length, many, onClose, onIndex, env.root]);
   useEffect(() => {
     if (!open && lastFocus.current) {
       lastFocus.current.focus?.();
@@ -50,6 +56,7 @@ export function Lightbox({ images, index, onClose, onIndex }: { images: Lightbox
       {open && img && (
         <motion.div
           className="dy-c dy-lightbox"
+          {...(env.root && { popover: "manual" as const, ref: toTopLayer })}
           role="dialog"
           aria-modal="true"
           aria-label={img.alt || "Image viewer"}
@@ -95,7 +102,7 @@ export function Lightbox({ images, index, onClose, onIndex }: { images: Lightbox
               </button>
             </>
           )}
-          <AnimatePresence mode="popLayout" initial={false}>
+          <PopPresence initial={false}>
             <motion.figure
               key={img.src + index}
               className="dy-lightbox-fig"
@@ -105,13 +112,13 @@ export function Lightbox({ images, index, onClose, onIndex }: { images: Lightbox
               transition={{ duration: dur[3], ease }}
               onClick={(e) => e.stopPropagation()}
             >
-              <img src={img.src} alt={img.alt ?? ""} />
+              {media(img.src) && <img src={img.src} alt={img.alt ?? ""} />}
               {(img.caption || img.alt) && <figcaption>{img.caption || img.alt}</figcaption>}
             </motion.figure>
-          </AnimatePresence>
+          </PopPresence>
         </motion.div>
       )}
     </AnimatePresence>,
-    document.body,
+    env.portal ?? document.body,
   );
 }

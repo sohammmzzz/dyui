@@ -6,7 +6,7 @@
   "description": "DyUI chat app frontend — bundled into the dyui Python package.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --config vite.embed.config.ts",
     "build:py": "npm run build && node scripts/copy-to-python.mjs",
     "build:demo": "vite build --mode demo",
     "preview": "vite preview",

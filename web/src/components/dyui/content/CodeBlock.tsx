@@ -1,11 +1,12 @@
 import { useMemo } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Check, Copy, FileCode2 } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
 import { highlight, languageLabel } from "../util/highlight";
 import { useHljs } from "../../../lib/hljs";
 import { useCopy } from "../util/hooks";
 import { cx } from "../util/props";
+import { PopPresence } from "../util/env";
 import "../styles/base.css";
 import "../styles/content.css";
 
@@ -19,7 +20,7 @@ export function CopyButton({ text, label = true, className }: { text: string; la
       aria-label={copied ? "Copied" : "Copy to clipboard"}
     >
       <span className="dy-copy-icon">
-        <AnimatePresence initial={false} mode="popLayout">
+        <PopPresence initial={false}>
           {copied ? (
             <motion.span key="c" initial={{ opacity: 0, scale: 0.4, rotate: -20 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: dur[2], ease }}>
               <Check width={14} height={14} strokeWidth={2.4} />
@@ -29,7 +30,7 @@ export function CopyButton({ text, label = true, className }: { text: string; la
               <Copy width={14} height={14} />
             </motion.span>
           )}
-        </AnimatePresence>
+        </PopPresence>
       </span>
       {label && <span className="dy-copy-label">{copied ? "Copied" : "Copy"}</span>}
     </button>

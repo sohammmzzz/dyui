@@ -6,6 +6,7 @@ import { Bloom } from "../util/motion";
 import { formatDuration, optStr, str } from "../util/props";
 import { Spinner } from "../util/ui";
 import type { DyProps } from "../util/types";
+import { PopPresence } from "../util/env";
 import "../styles/agent.css";
 
 export type StatusKind = "pending" | "running" | "active" | "done" | "error" | "skipped";
@@ -14,7 +15,7 @@ export type StatusKind = "pending" | "running" | "active" | "done" | "error" | "
 export function StatusIcon({ status }: { status: StatusKind }) {
   return (
     <span className="dy-status" data-status={status} aria-hidden>
-      <AnimatePresence initial={false} mode="popLayout">
+      <PopPresence initial={false}>
         <motion.span
           key={status}
           className="dy-status-inner"
@@ -37,7 +38,7 @@ export function StatusIcon({ status }: { status: StatusKind }) {
             <CircleDashed width={14} height={14} strokeWidth={1.8} />
           )}
         </motion.span>
-      </AnimatePresence>
+      </PopPresence>
     </span>
   );
 }

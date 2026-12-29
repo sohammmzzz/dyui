@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Bloom } from "../util/motion";
 import { arr, domainOf, isObj, optStr, safeUrl, settled, str } from "../util/props";
+import { useMedia } from "../util/env";
 import { DyButton, Skel } from "../util/ui";
 import type { DyProps } from "../util/types";
 import "../styles/content.css";
@@ -12,7 +13,7 @@ export function Favicon({ url, size = 16 }: { url: string | null; size?: number 
   const [ok, setOk] = useState(false);
   const [failed, setFailed] = useState(false);
   const letter = (domain || "•").charAt(0);
-  const src = domain && url && /^https?:/.test(url) ? `${new URL(url).origin}/favicon.ico` : null;
+  const src = useMedia()(domain && url && /^https?:/.test(url) ? `${new URL(url).origin}/favicon.ico` : null);
   return (
     <span className="dy-favicon" style={{ width: size, height: size }} aria-hidden>
       {letter}

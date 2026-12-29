@@ -1,0 +1,44 @@
+/* The embedded renderer on a host page. Tokens arrive on :host (see vite.embed.config.ts);
+   the host page overrides them with `.dyui { --dy-accent: … }`. */
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--dy-text);
+}
+:host([hidden]) { display: none; }
+
+.dy-surfaces,
+.dy-surface { display: flex; flex-direction: column; min-width: 0; }
+.dy-surfaces { gap: 20px; }
+.dy-surface { gap: 12px; }
+.dy-surface > * { min-width: 0; }
+
+.dy-surface[data-role="user"] {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 14px;
+  border-radius: var(--dy-radius-lg);
+  background: var(--dy-fill-2);
+}
+
+.dy-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in oklab, var(--dy-danger) 35%, var(--dy-border));
+  border-radius: var(--dy-radius);
+  background: color-mix(in oklab, var(--dy-danger) 6%, var(--dy-surface));
+  font-size: var(--dy-text-sm);
+}
+.dy-thinking { max-width: 320px; padding: 4px 0; }
+.dy-pending { padding: 16px; }
+::slotted(*) { display: block; min-width: 0; }
+
+/* the lightbox is a popover here (see Lightbox.tsx): undo the browser's popover box */
+.dy-lightbox[popover] {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+}

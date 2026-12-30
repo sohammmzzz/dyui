@@ -1,0 +1,480 @@
+{
+ "dyui_version": "1.4.0",
+ "engine": "ollama 0.40.26",
+ "quantization": "Q4_K_M",
+ "prompts": 100,
+ "tries_per_prompt": 5,
+ "replies": 6000,
+ "dates": "2026-12-25 to 2026-12-29",
+ "range": "95%, resampled over prompts",
+ "models": [
+  {
+   "key": "nemotron-3.5-bolt-e4b",
+   "name": "Nemotron 3.5 Bolt E4B",
+   "newest_generation": true,
+   "community_model": false,
+   "ollama_model": "nemotron-3.5-bolt:e4b-q4_K_M",
+   "digest": "sha256:69f2be39b309ade35ef04ee02507915f4cd839f6631e14425146cb6c9df3bd39",
+   "parameters": 7996156490,
+   "replies_right": 361,
+   "prompts_right": {
+    "value": 0.722,
+    "low": 0.644,
+    "high": 0.796
+   },
+   "right_all_5": {
+    "value": 0.59,
+    "low": 0.49,
+    "high": 0.68
+   },
+   "charts_right": {
+    "value": 0.8333,
+    "low": 0.7,
+    "high": 0.95
+   },
+   "cards_and_complex_right": {
+    "value": 0.6537,
+    "low": 0.5366,
+    "high": 0.7707
+   },
+   "shows_first_try": {
+    "value": 0.8467,
+    "low": 0.7822,
+    "high": 0.9067
+   },
+   "plain_text_right": 0.16,
+   "knows_when_to_draw": 0.58,
+   "median_seconds": 21.9,
+   "estimate_with_parsing_fixed": 0.776
+  },
+  {
+   "key": "gemma4-e4b",
+   "name": "Gemma 4 E4B",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "gemma4:e4b-it-q4_K_M",
+   "digest": "sha256:dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+   "parameters": 8000000000,
+   "replies_right": 310,
+   "prompts_right": {
+    "value": 0.62,
+    "low": 0.542,
+    "high": 0.698
+   },
+   "right_all_5": {
+    "value": 0.42,
+    "low": 0.33,
+    "high": 0.52
+   },
+   "charts_right": {
+    "value": 0.5917,
+    "low": 0.4333,
+    "high": 0.7417
+   },
+   "cards_and_complex_right": {
+    "value": 0.5659,
+    "low": 0.4439,
+    "high": 0.6829
+   },
+   "shows_first_try": {
+    "value": 0.7844,
+    "low": 0.7111,
+    "high": 0.8533
+   },
+   "plain_text_right": 0.16,
+   "knows_when_to_draw": 0.5889,
+   "median_seconds": 22.2,
+   "estimate_with_parsing_fixed": 0.706
+  },
+  {
+   "key": "nanbeige4.3-3b",
+   "name": "Nanbeige 4.3 3B",
+   "newest_generation": true,
+   "community_model": false,
+   "ollama_model": "hf.co/Nanbeige/Nanbeige4.3-3B-GGUF:Q4_K_M",
+   "digest": "sha256:7f488c74d4ff9d6b9f954d6cc31c3778ab69b558fc881b7615cb275c9802a748",
+   "parameters": 4169800704,
+   "replies_right": 278,
+   "prompts_right": {
+    "value": 0.556,
+    "low": 0.472,
+    "high": 0.636
+   },
+   "right_all_5": {
+    "value": 0.35,
+    "low": 0.25,
+    "high": 0.44
+   },
+   "charts_right": {
+    "value": 0.8,
+    "low": 0.7083,
+    "high": 0.8917
+   },
+   "cards_and_complex_right": {
+    "value": 0.4098,
+    "low": 0.2878,
+    "high": 0.5317
+   },
+   "shows_first_try": {
+    "value": 0.7111,
+    "low": 0.6378,
+    "high": 0.7844
+   },
+   "plain_text_right": 0.0,
+   "knows_when_to_draw": 0.4967,
+   "median_seconds": 83.1,
+   "estimate_with_parsing_fixed": 0.636
+  },
+  {
+   "key": "ministral-3-3b",
+   "name": "Ministral 3 3B",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "ministral-3:3b-instruct-2512-q4_K_M",
+   "digest": "sha256:f04aa1c738f64e13c625b82ae92504fc0260fa6723b509ed1ece0fa188179b1d",
+   "parameters": 3850000000,
+   "replies_right": 258,
+   "prompts_right": {
+    "value": 0.516,
+    "low": 0.448,
+    "high": 0.586
+   },
+   "right_all_5": {
+    "value": 0.18,
+    "low": 0.11,
+    "high": 0.26
+   },
+   "charts_right": {
+    "value": 0.55,
+    "low": 0.4167,
+    "high": 0.675
+   },
+   "cards_and_complex_right": {
+    "value": 0.3902,
+    "low": 0.3073,
+    "high": 0.478
+   },
+   "shows_first_try": {
+    "value": 0.7022,
+    "low": 0.6422,
+    "high": 0.7622
+   },
+   "plain_text_right": 0.22,
+   "knows_when_to_draw": 0.6244,
+   "median_seconds": 20.4,
+   "estimate_with_parsing_fixed": 0.566
+  },
+  {
+   "key": "qwen3.5-4b",
+   "name": "Qwen 3.5 4B",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "qwen3.5:4b-q4_K_M",
+   "digest": "sha256:d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+   "parameters": 4660000000,
+   "replies_right": 238,
+   "prompts_right": {
+    "value": 0.476,
+    "low": 0.398,
+    "high": 0.552
+   },
+   "right_all_5": {
+    "value": 0.24,
+    "low": 0.16,
+    "high": 0.33
+   },
+   "charts_right": {
+    "value": 0.375,
+    "low": 0.2583,
+    "high": 0.5
+   },
+   "cards_and_complex_right": {
+    "value": 0.361,
+    "low": 0.2488,
+    "high": 0.4732
+   },
+   "shows_first_try": {
+    "value": 0.62,
+    "low": 0.5444,
+    "high": 0.6911
+   },
+   "plain_text_right": 0.18,
+   "knows_when_to_draw": 0.5578,
+   "median_seconds": 27.0,
+   "estimate_with_parsing_fixed": 0.522
+  },
+  {
+   "key": "llama3.1-8b",
+   "name": "Llama 3.1 8B",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "llama3.1:8b-instruct-q4_K_M",
+   "digest": "sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+   "parameters": 8030000000,
+   "replies_right": 237,
+   "prompts_right": {
+    "value": 0.474,
+    "low": 0.392,
+    "high": 0.556
+   },
+   "right_all_5": {
+    "value": 0.29,
+    "low": 0.2,
+    "high": 0.38
+   },
+   "charts_right": {
+    "value": 0.5667,
+    "low": 0.425,
+    "high": 0.7083
+   },
+   "cards_and_complex_right": {
+    "value": 0.3171,
+    "low": 0.2146,
+    "high": 0.4293
+   },
+   "shows_first_try": {
+    "value": 0.6667,
+    "low": 0.5889,
+    "high": 0.7467
+   },
+   "plain_text_right": 0.1,
+   "knows_when_to_draw": 0.5278,
+   "median_seconds": 27.2,
+   "estimate_with_parsing_fixed": 0.53
+  },
+  {
+   "key": "qwen3.8-4b-distill",
+   "name": "Qwen 3.8 4B Distill (community)",
+   "newest_generation": true,
+   "community_model": true,
+   "ollama_model": "hf.co/empero-ai/Qwen3.8-4B-Distill-GGUF:Q4_K_M",
+   "digest": "sha256:56c1b4004458f7dfa3d1e5d76d74200ea42d8d6cc6ba9e7010d08b8461061e55",
+   "parameters": 4659865088,
+   "replies_right": 225,
+   "prompts_right": {
+    "value": 0.45,
+    "low": 0.374,
+    "high": 0.526
+   },
+   "right_all_5": {
+    "value": 0.25,
+    "low": 0.17,
+    "high": 0.33
+   },
+   "charts_right": {
+    "value": 0.4333,
+    "low": 0.3,
+    "high": 0.575
+   },
+   "cards_and_complex_right": {
+    "value": 0.2878,
+    "low": 0.1902,
+    "high": 0.3902
+   },
+   "shows_first_try": {
+    "value": 0.4956,
+    "low": 0.42,
+    "high": 0.5711
+   },
+   "plain_text_right": 0.94,
+   "knows_when_to_draw": 0.9467,
+   "median_seconds": 20.5,
+   "estimate_with_parsing_fixed": 0.458
+  },
+  {
+   "key": "granite4.2-3b",
+   "name": "Granite 4.2 3B",
+   "newest_generation": true,
+   "community_model": false,
+   "ollama_model": "granite4.2:3b-q4_K_M",
+   "digest": "sha256:40577dc168a3a9ad34e9a1234e0c2570be86097fa75a236d4574ae985705d3c4",
+   "parameters": 3659737600,
+   "replies_right": 144,
+   "prompts_right": {
+    "value": 0.288,
+    "low": 0.222,
+    "high": 0.358
+   },
+   "right_all_5": {
+    "value": 0.1,
+    "low": 0.04,
+    "high": 0.16
+   },
+   "charts_right": {
+    "value": 0.2917,
+    "low": 0.1833,
+    "high": 0.4083
+   },
+   "cards_and_complex_right": {
+    "value": 0.1463,
+    "low": 0.0732,
+    "high": 0.2293
+   },
+   "shows_first_try": {
+    "value": 0.2978,
+    "low": 0.2289,
+    "high": 0.3711
+   },
+   "plain_text_right": 0.84,
+   "knows_when_to_draw": 0.78,
+   "median_seconds": 19.5,
+   "estimate_with_parsing_fixed": 0.3
+  },
+  {
+   "key": "minicpm5-2b",
+   "name": "MiniCPM5 2B",
+   "newest_generation": true,
+   "community_model": false,
+   "ollama_model": "hf.co/openbmb/MiniCPM5-2B-GGUF:Q4_K_M",
+   "digest": "sha256:e680c6c9f9033490cb68df7c1145f733a3a1b377b387af0937251a70d3c71a14",
+   "parameters": 2516756480,
+   "replies_right": 142,
+   "prompts_right": {
+    "value": 0.284,
+    "low": 0.222,
+    "high": 0.348
+   },
+   "right_all_5": {
+    "value": 0.03,
+    "low": 0.0,
+    "high": 0.07
+   },
+   "charts_right": {
+    "value": 0.3083,
+    "low": 0.1833,
+    "high": 0.4417
+   },
+   "cards_and_complex_right": {
+    "value": 0.161,
+    "low": 0.0927,
+    "high": 0.2341
+   },
+   "shows_first_try": {
+    "value": 0.4644,
+    "low": 0.3911,
+    "high": 0.54
+   },
+   "plain_text_right": 0.16,
+   "knows_when_to_draw": 0.53,
+   "median_seconds": 9.2,
+   "estimate_with_parsing_fixed": 0.298
+  },
+  {
+   "key": "aion-1.0-2.3b",
+   "name": "Aion 1.0 2.3B",
+   "newest_generation": true,
+   "community_model": false,
+   "ollama_model": "aion:2.3b-q4_K_M",
+   "digest": "sha256:24686c8ea9ea0422a3cfdd07d569321f8485494c75a10870cde092936db621fb",
+   "parameters": 2300000000,
+   "replies_right": 89,
+   "prompts_right": {
+    "value": 0.178,
+    "low": 0.118,
+    "high": 0.242
+   },
+   "right_all_5": {
+    "value": 0.07,
+    "low": 0.02,
+    "high": 0.12
+   },
+   "charts_right": {
+    "value": 0.15,
+    "low": 0.075,
+    "high": 0.2333
+   },
+   "cards_and_complex_right": {
+    "value": 0.0293,
+    "low": 0.0049,
+    "high": 0.0683
+   },
+   "shows_first_try": {
+    "value": 0.2644,
+    "low": 0.1956,
+    "high": 0.3378
+   },
+   "plain_text_right": 0.3,
+   "knows_when_to_draw": 0.6922,
+   "median_seconds": 12.8,
+   "estimate_with_parsing_fixed": 0.178
+  },
+  {
+   "key": "lfm3-1.7b-nopenalty",
+   "name": "LFM3 1.7B, no repeat penalty",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "lfm3-nopenalty:1.7b-q4_K_M",
+   "digest": "sha256:bf95a69a218dc7f0e8896d4979b4303c043edd2c16f23708838858052a5995b7",
+   "parameters": 1730000000,
+   "replies_right": 33,
+   "prompts_right": {
+    "value": 0.066,
+    "low": 0.028,
+    "high": 0.108
+   },
+   "right_all_5": {
+    "value": 0.03,
+    "low": 0.0,
+    "high": 0.06
+   },
+   "charts_right": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "cards_and_complex_right": {
+    "value": 0.0439,
+    "low": 0.0098,
+    "high": 0.0829
+   },
+   "shows_first_try": {
+    "value": 0.08,
+    "low": 0.0378,
+    "high": 0.1267
+   },
+   "plain_text_right": 0.02,
+   "knows_when_to_draw": 0.4056,
+   "median_seconds": 9.5,
+   "estimate_with_parsing_fixed": 0.068
+  },
+  {
+   "key": "lfm3-1.7b",
+   "name": "LFM3 1.7B, default settings",
+   "newest_generation": false,
+   "community_model": false,
+   "ollama_model": "lfm3:1.7b-q4_K_M",
+   "digest": "sha256:b36a103fe2f8fbe9df2ceec88b9cfdf842dc04aaabe2b4677d1acf8e16570b5d",
+   "parameters": 1730000000,
+   "replies_right": 10,
+   "prompts_right": {
+    "value": 0.02,
+    "low": 0.004,
+    "high": 0.042
+   },
+   "right_all_5": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.037
+   },
+   "charts_right": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "cards_and_complex_right": {
+    "value": 0.0195,
+    "low": 0.0,
+    "high": 0.0585
+   },
+   "shows_first_try": {
+    "value": 0.0089,
+    "low": 0.0,
+    "high": 0.0267
+   },
+   "plain_text_right": 0.12,
+   "knows_when_to_draw": 0.2811,
+   "median_seconds": 9.2,
+   "estimate_with_parsing_fixed": 0.022
+  }
+ ]
+}

@@ -1,0 +1,4027 @@
+[
+ {
+  "id": "chart-bar-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "bar",
+  "prompt": "Make a bar chart of our bakery's loaves sold per day: Mon 42, Tue 51, Wed 38.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "bar"
+    ],
+    "labels": [
+     "Mon",
+     "Tue",
+     "Wed"
+    ],
+    "series": [
+     {
+      "data": [
+       42,
+       51,
+       38
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-bar-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "bar",
+  "prompt": "Draw a bar chart of net profit per month, in dollars: Jan 1200, Feb -450, Mar 0, Apr 2300, May -800, Jun 950.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "bar"
+    ],
+    "labels": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr",
+     "May",
+     "Jun"
+    ],
+    "series": [
+     {
+      "data": [
+       1200,
+       -450,
+       0,
+       2300,
+       -800,
+       950
+      ]
+     }
+    ],
+    "unit": "$"
+   }
+  ]
+ },
+ {
+  "id": "chart-bar-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "bar",
+  "prompt": "I need a stacked bar chart of support tickets by week, split into Email, Chat and Phone.\nWeeks: W1, W2, W3, W4, W5, W6, W7, W8\nEmail: 30, 28, 35, 40, 33, 29, 31, 36\nChat: 22, 25, 27, 30, 34, 38, 41, 45\nPhone: 12, 10, 9, 0, 8, 7, 6, 5",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "bar"
+    ],
+    "labels": [
+     "W1",
+     "W2",
+     "W3",
+     "W4",
+     "W5",
+     "W6",
+     "W7",
+     "W8"
+    ],
+    "series": [
+     {
+      "name": "Email",
+      "data": [
+       30,
+       28,
+       35,
+       40,
+       33,
+       29,
+       31,
+       36
+      ]
+     },
+     {
+      "name": "Chat",
+      "data": [
+       22,
+       25,
+       27,
+       30,
+       34,
+       38,
+       41,
+       45
+      ]
+     },
+     {
+      "name": "Phone",
+      "data": [
+       12,
+       10,
+       9,
+       0,
+       8,
+       7,
+       6,
+       5
+      ]
+     }
+    ],
+    "stacked": true
+   }
+  ]
+ },
+ {
+  "id": "chart-bar-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "bar",
+  "prompt": "Which of our three parcel-sorting machines is slowest? Show me visually so I can compare them side by side. Average time to sort one parcel in ms: North 184.5, Central 97.2, Harbor 241.8.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "bar"
+    ],
+    "labels": [
+     "North",
+     "Central",
+     "Harbor"
+    ],
+    "series": [
+     {
+      "data": [
+       184.5,
+       97.2,
+       241.8
+      ]
+     }
+    ],
+    "unit": "ms"
+   }
+  ]
+ },
+ {
+  "id": "chart-line-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "line",
+  "prompt": "Plot a line chart of daily active users for my app Tidepool: Mon 310, Tue 345, Wed 298, Thu 402, Fri 455, Sat 390.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "line"
+    ],
+    "labels": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri",
+     "Sat"
+    ],
+    "series": [
+     {
+      "data": [
+       310,
+       345,
+       298,
+       402,
+       455,
+       390
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-line-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "line",
+  "prompt": "Line chart of average API latency in ms over 8 releases. We have no measurement for v5, so leave a gap there.\nv1 220, v2 205, v3 190.5, v4 176, v5 (missing), v6 150, v7 148.5, v8 132",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "line"
+    ],
+    "labels": [
+     "v1",
+     "v2",
+     "v3",
+     "v4",
+     "v5",
+     "v6",
+     "v7",
+     "v8"
+    ],
+    "series": [
+     {
+      "data": [
+       220,
+       205,
+       190.5,
+       176,
+       null,
+       150,
+       148.5,
+       132
+      ]
+     }
+    ],
+    "unit": "ms"
+   }
+  ]
+ },
+ {
+  "id": "chart-line-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "line",
+  "prompt": "Show a line chart comparing year-over-year growth in % for two products across 12 months.\nMonths: Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec\nBasic: 2.1, 1.8, 0.5, -0.7, -1.2, 0, 1.4, 2.6, 3.0, 3.5, 4.1, 4.8\nPremium: 5.0, 5.4, 6.1, 5.8, 4.9, 4.2, 3.8, 3.1, 2.0, 0.9, -0.3, -1.5",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "line"
+    ],
+    "labels": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr",
+     "May",
+     "Jun",
+     "Jul",
+     "Aug",
+     "Sep",
+     "Oct",
+     "Nov",
+     "Dec"
+    ],
+    "series": [
+     {
+      "name": "Basic",
+      "data": [
+       2.1,
+       1.8,
+       0.5,
+       -0.7,
+       -1.2,
+       0,
+       1.4,
+       2.6,
+       3.0,
+       3.5,
+       4.1,
+       4.8
+      ]
+     },
+     {
+      "name": "Premium",
+      "data": [
+       5.0,
+       5.4,
+       6.1,
+       5.8,
+       4.9,
+       4.2,
+       3.8,
+       3.1,
+       2.0,
+       0.9,
+       -0.3,
+       -1.5
+      ]
+     }
+    ],
+    "unit": "%"
+   }
+  ]
+ },
+ {
+  "id": "chart-line-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "line",
+  "prompt": "How has our newsletter's subscriber count changed over the year so far? I want to see the trend at a glance. Jan 1500, Feb 1720, Mar 1690, Apr 2100, May 2480, Jun 2950.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "line",
+     "area",
+     "bar"
+    ],
+    "labels": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr",
+     "May",
+     "Jun"
+    ],
+    "series": [
+     {
+      "data": [
+       1500,
+       1720,
+       1690,
+       2100,
+       2480,
+       2950
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-area-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "area",
+  "prompt": "Make an area chart of water usage in litres at our greenhouse: Mon 120, Tue 135, Wed 110.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "area"
+    ],
+    "labels": [
+     "Mon",
+     "Tue",
+     "Wed"
+    ],
+    "series": [
+     {
+      "data": [
+       120,
+       135,
+       110
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-area-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "area",
+  "prompt": "Stacked area chart of site traffic by source for Jan, Feb, Mar, Apr, May and Jun.\nSearch: 400, 460, 520, 610, 640, 700\nSocial: 150, 180, 170, 240, 260, 310\nDirect: 90, 95, 100, 120, 115, 130",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "area"
+    ],
+    "labels": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr",
+     "May",
+     "Jun"
+    ],
+    "series": [
+     {
+      "name": "Search",
+      "data": [
+       400,
+       460,
+       520,
+       610,
+       640,
+       700
+      ]
+     },
+     {
+      "name": "Social",
+      "data": [
+       150,
+       180,
+       170,
+       240,
+       260,
+       310
+      ]
+     },
+     {
+      "name": "Direct",
+      "data": [
+       90,
+       95,
+       100,
+       120,
+       115,
+       130
+      ]
+     }
+    ],
+    "stacked": true
+   }
+  ]
+ },
+ {
+  "id": "chart-area-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "area",
+  "prompt": "Area chart of server CPU load in % every two hours: 00:00 12.5, 02:00 9, 04:00 7.5, 06:00 18, 08:00 46, 10:00 63.5, 12:00 71, 14:00 68, 16:00 74.5, 18:00 52, 20:00 33, 22:00 21.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "area"
+    ],
+    "labels": [
+     "00:00",
+     "02:00",
+     "04:00",
+     "06:00",
+     "08:00",
+     "10:00",
+     "12:00",
+     "14:00",
+     "16:00",
+     "18:00",
+     "20:00",
+     "22:00"
+    ],
+    "series": [
+     {
+      "data": [
+       12.5,
+       9,
+       7.5,
+       18,
+       46,
+       63.5,
+       71,
+       68,
+       74.5,
+       52,
+       33,
+       21
+      ]
+     }
+    ],
+    "unit": "%"
+   }
+  ]
+ },
+ {
+  "id": "chart-area-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "area",
+  "prompt": "Show how the total money raised by our shelter fundraiser built up week by week, so the growing volume is obvious. Running totals in dollars: Week 1 800, Week 2 2100, Week 3 3400, Week 4 5200, Week 5 6900, Week 6 9500, Week 7 11200, Week 8 14800.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "area",
+     "line",
+     "bar"
+    ],
+    "labels": [
+     "Week 1",
+     "Week 2",
+     "Week 3",
+     "Week 4",
+     "Week 5",
+     "Week 6",
+     "Week 7",
+     "Week 8"
+    ],
+    "series": [
+     {
+      "data": [
+       800,
+       2100,
+       3400,
+       5200,
+       6900,
+       9500,
+       11200,
+       14800
+      ]
+     }
+    ],
+    "unit": "$"
+   }
+  ]
+ },
+ {
+  "id": "chart-pie-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "pie",
+  "prompt": "Pie chart of how members get to our climbing gym: Bike 45, Bus 30, Walk 25.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "pie"
+    ],
+    "labels": [
+     "Bike",
+     "Bus",
+     "Walk"
+    ],
+    "series": [
+     {
+      "data": [
+       45,
+       30,
+       25
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-pie-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "pie",
+  "prompt": "Give me a pie chart of the event budget, amounts in dollars: Venue 3200, Catering 2450, Printing 380, Travel 1100, Speakers 1500, Other 270.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "pie"
+    ],
+    "labels": [
+     "Venue",
+     "Catering",
+     "Printing",
+     "Travel",
+     "Speakers",
+     "Other"
+    ],
+    "series": [
+     {
+      "data": [
+       3200,
+       2450,
+       380,
+       1100,
+       1500,
+       270
+      ]
+     }
+    ],
+    "unit": "$"
+   }
+  ]
+ },
+ {
+  "id": "chart-pie-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "pie",
+  "prompt": "Pie chart of disk usage by folder, in percent: photos 34.5%, video 28%, music 11.5%, documents 9%, apps 7.5%, mail 4.5%, backups 3%, temp 2%.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "pie"
+    ],
+    "labels": [
+     "photos",
+     "video",
+     "music",
+     "documents",
+     "apps",
+     "mail",
+     "backups",
+     "temp"
+    ],
+    "series": [
+     {
+      "data": [
+       34.5,
+       28,
+       11.5,
+       9,
+       7.5,
+       4.5,
+       3,
+       2
+      ]
+     }
+    ],
+    "unit": "%"
+   }
+  ]
+ },
+ {
+  "id": "chart-pie-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "pie",
+  "prompt": "I want to see at a glance what share of the whole each flavor took in last weekend's ice cream sales: Vanilla 140, Mango 95, Pistachio 60.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "pie",
+     "donut",
+     "bar"
+    ],
+    "labels": [
+     "Vanilla",
+     "Mango",
+     "Pistachio"
+    ],
+    "series": [
+     {
+      "data": [
+       140,
+       95,
+       60
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-donut-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "donut",
+  "prompt": "Donut chart of task status on the Lantern project: Done 18, In progress 7, Blocked 2.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "donut"
+    ],
+    "labels": [
+     "Done",
+     "In progress",
+     "Blocked"
+    ],
+    "series": [
+     {
+      "data": [
+       18,
+       7,
+       2
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-donut-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "donut",
+  "prompt": "Please draw a donut chart of the energy mix in our building, in %: Solar 41.5, Grid 33, Wind 14.5, Battery 8, Diesel 3.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "donut"
+    ],
+    "labels": [
+     "Solar",
+     "Grid",
+     "Wind",
+     "Battery",
+     "Diesel"
+    ],
+    "series": [
+     {
+      "data": [
+       41.5,
+       33,
+       14.5,
+       8,
+       3
+      ]
+     }
+    ],
+    "unit": "%"
+   }
+  ]
+ },
+ {
+  "id": "chart-donut-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "donut",
+  "prompt": "Donut chart of monthly household spending in dollars: Rent 1450, Food 520, Transport 180, Utilities 210, Health 95, Fun 160, Savings 400, Gifts 45.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "donut"
+    ],
+    "labels": [
+     "Rent",
+     "Food",
+     "Transport",
+     "Utilities",
+     "Health",
+     "Fun",
+     "Savings",
+     "Gifts"
+    ],
+    "series": [
+     {
+      "data": [
+       1450,
+       520,
+       180,
+       210,
+       95,
+       160,
+       400,
+       45
+      ]
+     }
+    ],
+    "unit": "$"
+   }
+  ]
+ },
+ {
+  "id": "chart-donut-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "donut",
+  "prompt": "Our 6 volunteer teams split all the hours logged this month. Show how the total divides between them: Kitchen 120, Garden 85, Front desk 60, Drivers 74, Repairs 33, Outreach 48.",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "donut",
+     "pie",
+     "bar"
+    ],
+    "labels": [
+     "Kitchen",
+     "Garden",
+     "Front desk",
+     "Drivers",
+     "Repairs",
+     "Outreach"
+    ],
+    "series": [
+     {
+      "data": [
+       120,
+       85,
+       60,
+       74,
+       33,
+       48
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-scatter-01",
+  "area": "chart",
+  "component": "chart",
+  "variant": "scatter",
+  "prompt": "Scatter plot of tree age in years (x) against height in metres (y): (2, 1.5), (5, 3.2), (9, 6).",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "scatter"
+    ],
+    "series": [
+     {
+      "data": [
+       [
+        2,
+        1.5
+       ],
+       [
+        5,
+        3.2
+       ],
+       [
+        9,
+        6
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-scatter-02",
+  "area": "chart",
+  "component": "chart",
+  "variant": "scatter",
+  "prompt": "Is there a relationship between hours studied and quiz score? Plot it for me. Each pair is (hours, score): (1, 52), (2, 55), (3, 61), (4, 66), (5, 64), (6, 75), (7, 81), (8, 88).",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "scatter"
+    ],
+    "series": [
+     {
+      "data": [
+       [
+        1,
+        52
+       ],
+       [
+        2,
+        55
+       ],
+       [
+        3,
+        61
+       ],
+       [
+        4,
+        66
+       ],
+       [
+        5,
+        64
+       ],
+       [
+        6,
+        75
+       ],
+       [
+        7,
+        81
+       ],
+       [
+        8,
+        88
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-scatter-03",
+  "area": "chart",
+  "component": "chart",
+  "variant": "scatter",
+  "prompt": "Scatter chart with two groups of parcels, each point is (weight in kg, delivery days).\nAir: (0.5, 1), (1.2, 2), (2.8, 2), (3.5, 1), (5, 3), (7.5, 2)\nGround: (1, 4), (2.2, 5), (4, 4), (6.3, 6), (8, 7), (9.5, 6)",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "scatter"
+    ],
+    "series": [
+     {
+      "name": "Air",
+      "data": [
+       [
+        0.5,
+        1
+       ],
+       [
+        1.2,
+        2
+       ],
+       [
+        2.8,
+        2
+       ],
+       [
+        3.5,
+        1
+       ],
+       [
+        5,
+        3
+       ],
+       [
+        7.5,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Ground",
+      "data": [
+       [
+        1,
+        4
+       ],
+       [
+        2.2,
+        5
+       ],
+       [
+        4,
+        4
+       ],
+       [
+        6.3,
+        6
+       ],
+       [
+        8,
+        7
+       ],
+       [
+        9.5,
+        6
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chart-scatter-04",
+  "area": "chart",
+  "component": "chart",
+  "variant": "scatter",
+  "prompt": "Scatter plot of outside temperature (x, °C) against heating cost per day (y, dollars). Points as (x, y): (-8, 14.2), (-5, 13), (-2, 11.5), (0, 10.8), (3, 8.9), (6, 7.4), (8, 6), (11, 4.1), (13, 3.3), (15, 1.9), (18, 0.5), (21, 0).",
+  "expect": [
+   {
+    "ui": "chart",
+    "kind": [
+     "scatter"
+    ],
+    "series": [
+     {
+      "data": [
+       [
+        -8,
+        14.2
+       ],
+       [
+        -5,
+        13
+       ],
+       [
+        -2,
+        11.5
+       ],
+       [
+        0,
+        10.8
+       ],
+       [
+        3,
+        8.9
+       ],
+       [
+        6,
+        7.4
+       ],
+       [
+        8,
+        6
+       ],
+       [
+        11,
+        4.1
+       ],
+       [
+        13,
+        3.3
+       ],
+       [
+        15,
+        1.9
+       ],
+       [
+        18,
+        0.5
+       ],
+       [
+        21,
+        0
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-01",
+  "area": "multi",
+  "component": "multi",
+  "variant": "dashboard card with stats and bar chart",
+  "prompt": "Build me a dashboard card titled \"Shop today\". Inside it put a row of headline stats (Orders 320, Returns 12) and under them a bar chart of orders by day: Mon 90, Tue 120, Wed 110.",
+  "expect": [
+   {
+    "ui": "card",
+    "title": "Shop today",
+    "children": [
+     {
+      "ui": "stats",
+      "items": [
+       {
+        "label": "Orders",
+        "value": 320
+       },
+       {
+        "label": "Returns",
+        "value": 12
+       }
+      ]
+     },
+     {
+      "ui": "chart",
+      "kind": [
+       "bar"
+      ],
+      "labels": [
+       "Mon",
+       "Tue",
+       "Wed"
+      ],
+      "series": [
+       {
+        "data": [
+         90,
+         120,
+         110
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-02",
+  "area": "multi",
+  "component": "multi",
+  "variant": "comparison table, chart and quick replies",
+  "prompt": "Help me compare our hosting plans. First a table with columns Plan, Price, Storage GB: Seed 5, 10; Sprout 12, 100; Grove 30, 1000. Then a bar chart of the price per plan. Finish with quick replies \"Pick Seed\", \"Pick Sprout\" and \"Pick Grove\".",
+  "expect": [
+   {
+    "ui": "table",
+    "columns": [
+     "Plan",
+     "Price",
+     "Storage GB"
+    ],
+    "rows": [
+     [
+      "Seed",
+      5,
+      10
+     ],
+     [
+      "Sprout",
+      12,
+      100
+     ],
+     [
+      "Grove",
+      30,
+      1000
+     ]
+    ]
+   },
+   {
+    "ui": "chart",
+    "kind": [
+     "bar"
+    ],
+    "labels": [
+     "Seed",
+     "Sprout",
+     "Grove"
+    ],
+    "series": [
+     {
+      "data": [
+       5,
+       12,
+       30
+      ]
+     }
+    ]
+   },
+   {
+    "ui": "quick_replies",
+    "options": [
+     "Pick Seed",
+     "Pick Sprout",
+     "Pick Grove"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-03",
+  "area": "multi",
+  "component": "multi",
+  "variant": "trip timeline plus booking form",
+  "prompt": "Lay out my weekend trip as a timeline: Fri - Arrive in Port Ellery, Sat - Lighthouse walk, Sun - Train home. After that give me a booking form with two required fields, Name and Email, and a submit button that says Reserve.",
+  "expect": [
+   {
+    "ui": "timeline",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "Port Ellery"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Fri"
+       ]
+      }
+     },
+     {
+      "title": {
+       "contains": [
+        "Lighthouse"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Sat"
+       ]
+      }
+     },
+     {
+      "title": {
+       "contains": [
+        "Train"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Sun"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ui": "form",
+    "fields": [
+     {
+      "label": {
+       "contains": [
+        "name"
+       ]
+      },
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "email"
+       ]
+      },
+      "type": "email",
+      "required": true
+     }
+    ],
+    "submit_label": "Reserve"
+   }
+  ]
+ },
+ {
+  "id": "multi-04",
+  "area": "multi",
+  "component": "multi",
+  "variant": "tabs holding a chart and a table",
+  "prompt": "Show the museum's daily visitor counts in two tabs. The tab \"Trend\" has a line chart and the tab \"Numbers\" has a table with columns Month, Visitors. Data: Jan 20, Feb 26, Mar 31, Apr 29.",
+  "expect": [
+   {
+    "ui": "tabs",
+    "tabs": [
+     {
+      "label": "Trend",
+      "children": [
+       {
+        "ui": "chart",
+        "kind": [
+         "line"
+        ],
+        "labels": [
+         "Jan",
+         "Feb",
+         "Mar",
+         "Apr"
+        ],
+        "series": [
+         {
+          "data": [
+           20,
+           26,
+           31,
+           29
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Numbers",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Month",
+         "Visitors"
+        ],
+        "rows": [
+         [
+          "Jan",
+          20
+         ],
+         [
+          "Feb",
+          26
+         ],
+         [
+          "Mar",
+          31
+         ],
+         [
+          "Apr",
+          29
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-05",
+  "area": "multi",
+  "component": "multi",
+  "variant": "grid of cards each with a stat",
+  "prompt": "Make a 3-column grid with one card per support desk, titled \"Oslo desk\", \"Cairo desk\" and \"Lima desk\". Each card holds a single stat labeled \"Open tickets\": Oslo 14, Cairo 9, Lima 21.",
+  "expect": [
+   {
+    "ui": "grid",
+    "columns": 3,
+    "children": [
+     {
+      "ui": "card",
+      "title": "Oslo desk",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Open tickets",
+        "value": 14
+       }
+      ]
+     },
+     {
+      "ui": "card",
+      "title": "Cairo desk",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Open tickets",
+        "value": 9
+       }
+      ]
+     },
+     {
+      "ui": "card",
+      "title": "Lima desk",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Open tickets",
+        "value": 21
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-06",
+  "area": "multi",
+  "component": "multi",
+  "variant": "warning, details and action buttons",
+  "prompt": "Invoice INV-204 is 6 days overdue. Show a warning callout saying so, then the details as key-value pairs (Invoice: INV-204, Amount: $480, Due date: 3 May), then two buttons: \"Pay now\" and \"Ask for extension\".",
+  "expect": [
+   {
+    "ui": "callout",
+    "level": "warning",
+    "text": {
+     "contains": [
+      "overdue"
+     ]
+    }
+   },
+   {
+    "ui": "keyvalue",
+    "items": [
+     {
+      "key": "Invoice",
+      "value": "INV-204"
+     },
+     {
+      "key": "Amount",
+      "value": {
+       "contains": [
+        "480"
+       ]
+      }
+     },
+     {
+      "key": "Due date",
+      "value": {
+       "contains": [
+        "May"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ui": "buttons",
+    "items": [
+     {
+      "label": "Pay now"
+     },
+     {
+      "label": "Ask for extension"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-07",
+  "area": "multi",
+  "component": "multi",
+  "variant": "agent status: plan, progress, command",
+  "prompt": "Give me a status update on the deploy. A checklist plan: Back up database (done), Run migration (in progress), Restart workers (not started). Then a progress bar at 40%. Then a bash code block with the command being run: make migrate",
+  "expect": [
+   {
+    "ui": "plan",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "Back up"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "migration"
+       ]
+      },
+      "status": "active"
+     },
+     {
+      "title": {
+       "contains": [
+        "Restart"
+       ]
+      },
+      "status": "pending"
+     }
+    ]
+   },
+   {
+    "ui": "progress",
+    "value": 40
+   },
+   {
+    "ui": "code",
+    "code": {
+     "contains": [
+      "make migrate"
+     ]
+    },
+    "language": "bash"
+   }
+  ]
+ },
+ {
+  "id": "multi-08",
+  "area": "multi",
+  "component": "multi",
+  "variant": "accordion of tables plus rating",
+  "prompt": "Put our menu in an accordion with sections \"Starters\" and \"Mains\", each containing a table with columns Dish, Price. Starters: Leek soup 7, Flatbread 6. Mains: Mushroom pie 16, Bean stew 14. Below the accordion, ask me to rate the menu out of 5 stars.",
+  "expect": [
+   {
+    "ui": "accordion",
+    "items": [
+     {
+      "title": "Starters",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Dish",
+         "Price"
+        ],
+        "rows": [
+         [
+          "Leek soup",
+          7
+         ],
+         [
+          "Flatbread",
+          6
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "Mains",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Dish",
+         "Price"
+        ],
+        "rows": [
+         [
+          "Mushroom pie",
+          16
+         ],
+         [
+          "Bean stew",
+          14
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ui": "rating",
+    "max": 5
+   }
+  ]
+ },
+ {
+  "id": "multi-09",
+  "area": "multi",
+  "component": "multi",
+  "variant": "card with stacked chart, then confirm",
+  "prompt": "In a card titled \"Storage\", show a stacked bar chart of disk space per site in %, with series Used and Free: North 70/30, South 45/55, East 88/12 (used/free). Then, outside the card, ask me to confirm: \"Move files from East to South?\"",
+  "expect": [
+   {
+    "ui": "card",
+    "title": "Storage",
+    "children": [
+     {
+      "ui": "chart",
+      "kind": [
+       "bar"
+      ],
+      "labels": [
+       "North",
+       "South",
+       "East"
+      ],
+      "stacked": true,
+      "series": [
+       {
+        "name": "Used",
+        "data": [
+         70,
+         45,
+         88
+        ]
+       },
+       {
+        "name": "Free",
+        "data": [
+         30,
+         55,
+         12
+        ]
+       }
+      ],
+      "unit": "%"
+     }
+    ]
+   },
+   {
+    "ui": "confirm",
+    "title": {
+     "contains": [
+      "East",
+      "South"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "multi-10",
+  "area": "multi",
+  "component": "multi",
+  "variant": "stats, list and choice",
+  "prompt": "Show my reading dashboard. First a row of stats: Books read 23, Pages 7410, Day streak 16. Then a list of my two unread books with the author as subtitle: \"The Salt Orchard\" by R. Vale and \"Night Ferry\" by M. Osei. Then a multiple-choice question asking which one I should read next.",
+  "expect": [
+   {
+    "ui": "stats",
+    "items": [
+     {
+      "label": "Books read",
+      "value": 23
+     },
+     {
+      "label": "Pages",
+      "value": 7410
+     },
+     {
+      "label": "Day streak",
+      "value": 16
+     }
+    ]
+   },
+   {
+    "ui": "list",
+    "items": [
+     {
+      "title": "The Salt Orchard",
+      "subtitle": {
+       "contains": [
+        "Vale"
+       ]
+      }
+     },
+     {
+      "title": "Night Ferry",
+      "subtitle": {
+       "contains": [
+        "Osei"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ui": "choice",
+    "options": [
+     "The Salt Orchard",
+     "Night Ferry"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "multi-11",
+  "area": "multi",
+  "component": "multi",
+  "variant": "tabs with grid of stats and timeline, then button",
+  "prompt": "Make a campaign view with two tabs. \"Totals\": a 2-column grid of two stats, Raised $8200 and Donors 146. \"Schedule\": a timeline of Kickoff (2 Sep, done), Fun run (20 Sep, in progress) and Gala (15 Oct, upcoming). Under the tabs add a button labeled \"Donate\".",
+  "expect": [
+   {
+    "ui": "tabs",
+    "tabs": [
+     {
+      "label": "Totals",
+      "children": [
+       {
+        "ui": "grid",
+        "columns": 2,
+        "children": [
+         {
+          "ui": "stat",
+          "label": "Raised",
+          "value": "8200"
+         },
+         {
+          "ui": "stat",
+          "label": "Donors",
+          "value": 146
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Schedule",
+      "children": [
+       {
+        "ui": "timeline",
+        "items": [
+         {
+          "title": {
+           "contains": [
+            "Kickoff"
+           ]
+          },
+          "time": {
+           "contains": [
+            "Sep",
+            "2"
+           ]
+          },
+          "status": "done"
+         },
+         {
+          "title": {
+           "contains": [
+            "Fun run"
+           ]
+          },
+          "time": {
+           "contains": [
+            "Sep",
+            "20"
+           ]
+          },
+          "status": "active"
+         },
+         {
+          "title": {
+           "contains": [
+            "Gala"
+           ]
+          },
+          "time": {
+           "contains": [
+            "Oct",
+            "15"
+           ]
+          },
+          "status": "pending"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ui": "buttons",
+    "items": [
+     {
+      "label": "Donate"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-form-01",
+  "area": "complex",
+  "component": "form",
+  "variant": "3 fields with email, all required",
+  "prompt": "I need a contact form with three required fields: Name, Email, and Message (a multi-line box).",
+  "expect": [
+   {
+    "ui": "form",
+    "fields": [
+     {
+      "label": {
+       "contains": [
+        "name"
+       ]
+      },
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "email"
+       ]
+      },
+      "type": "email",
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "message"
+       ]
+      },
+      "type": "textarea",
+      "required": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-form-02",
+  "area": "complex",
+  "component": "form",
+  "variant": "typed fields with dropdown and checkbox",
+  "prompt": "Make a form titled \"Pottery class signup\" with: Full name (text, required), Session date (date picker, required), Apron size (dropdown: Small, Medium, Large), and a checkbox \"Bring own clay\". The submit button should say \"Sign me up\".",
+  "expect": [
+   {
+    "ui": "form",
+    "title": "Pottery class signup",
+    "submit_label": "Sign me up",
+    "fields": [
+     {
+      "label": {
+       "contains": [
+        "name"
+       ]
+      },
+      "type": "text",
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "date"
+       ]
+      },
+      "type": "date",
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "size"
+       ]
+      },
+      "type": "select",
+      "options": [
+       "Small",
+       "Medium",
+       "Large"
+      ]
+     },
+     {
+      "label": {
+       "contains": [
+        "clay"
+       ]
+      },
+      "type": "checkbox"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-form-03",
+  "area": "complex",
+  "component": "form",
+  "variant": "many field types with ranges and multiselect",
+  "prompt": "Create a dinner reservation form. Fields in this order: Guest name (required), Phone number (plain text), Party size (number from 1 to 12), Date (required), Time, Dietary needs (pick several of: Vegan, Vegetarian, Gluten-free, None), Seating (radio buttons: Indoor, Patio), and Spice level (a slider from 0 to 5).",
+  "expect": [
+   {
+    "ui": "form",
+    "fields": [
+     {
+      "label": {
+       "contains": [
+        "name"
+       ]
+      },
+      "type": "text",
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "phone"
+       ]
+      },
+      "type": "text"
+     },
+     {
+      "label": {
+       "contains": [
+        "party"
+       ]
+      },
+      "type": "number",
+      "min": 1,
+      "max": 12
+     },
+     {
+      "label": {
+       "contains": [
+        "date"
+       ]
+      },
+      "type": "date",
+      "required": true
+     },
+     {
+      "label": {
+       "contains": [
+        "time"
+       ]
+      },
+      "type": "time"
+     },
+     {
+      "label": {
+       "contains": [
+        "diet"
+       ]
+      },
+      "type": "multiselect",
+      "options": [
+       "Vegan",
+       "Vegetarian",
+       "Gluten-free",
+       "None"
+      ]
+     },
+     {
+      "label": {
+       "contains": [
+        "seat"
+       ]
+      },
+      "type": "radio",
+      "options": [
+       "Indoor",
+       "Patio"
+      ]
+     },
+     {
+      "label": {
+       "contains": [
+        "spice"
+       ]
+      },
+      "type": "slider",
+      "min": 0,
+      "max": 5
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-card-01",
+  "area": "complex",
+  "component": "card",
+  "variant": "title, subtitle, text",
+  "prompt": "Show a card titled \"Maple Loft\" with the subtitle \"2 rooms, top floor\" and a short paragraph of text inside saying it has a balcony and allows pets.",
+  "expect": [
+   {
+    "ui": "card",
+    "title": "Maple Loft",
+    "subtitle": "2 rooms, top floor",
+    "children": [
+     {
+      "ui": "markdown",
+      "text": {
+       "contains": [
+        "balcony",
+        "pet"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-card-02",
+  "area": "complex",
+  "component": "card",
+  "variant": "badge, stat child and two actions",
+  "prompt": "Make a card for the flight \"Harbor Air HA-214\" with a badge reading \"Cheapest\", a stat inside it labeled \"Fare\" with value $129, and two action buttons on the card: \"Book\" and \"Save for later\".",
+  "expect": [
+   {
+    "ui": "card",
+    "title": {
+     "contains": [
+      "HA-214"
+     ]
+    },
+    "badge": "Cheapest",
+    "children": [
+     {
+      "ui": "stat",
+      "label": "Fare",
+      "value": "129"
+     }
+    ],
+    "actions": [
+     {
+      "label": "Book"
+     },
+     {
+      "label": "Save for later"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-card-03",
+  "area": "complex",
+  "component": "card",
+  "variant": "card with keyvalue, progress and callout",
+  "prompt": "Build a card titled \"Sprint 9\" containing, in order: key-value pairs (Owner: Priya, Priority: High), a progress bar at 65%, and a warning callout that says the design review is late. Give the card one button, \"Open board\".",
+  "expect": [
+   {
+    "ui": "card",
+    "title": "Sprint 9",
+    "children": [
+     {
+      "ui": "keyvalue",
+      "items": [
+       {
+        "key": "Owner",
+        "value": "Priya"
+       },
+       {
+        "key": "Priority",
+        "value": "High"
+       }
+      ]
+     },
+     {
+      "ui": "progress",
+      "value": 65
+     },
+     {
+      "ui": "callout",
+      "level": "warning",
+      "text": {
+       "contains": [
+        "review"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "label": "Open board"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-tabs-01",
+  "area": "complex",
+  "component": "tabs",
+  "variant": "two text tabs",
+  "prompt": "Show two tabs, \"Ingredients\" and \"Method\", each holding a short paragraph of text. Ingredients: flour, eggs and milk. Method: whisk, rest, then fry.",
+  "expect": [
+   {
+    "ui": "tabs",
+    "tabs": [
+     {
+      "label": "Ingredients",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "flour",
+          "egg",
+          "milk"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "label": "Method",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "whisk",
+          "fry"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-tabs-02",
+  "area": "complex",
+  "component": "tabs",
+  "variant": "three tabs: text, table, callout",
+  "prompt": "Make tabs for our rental shop. \"About\": a paragraph of text saying we rent outdoor gear. \"Prices\": a table with columns Item, Price (Tent 12, Kayak 30, Stove 5). \"Rules\": an info callout saying returns are due by 6 pm.",
+  "expect": [
+   {
+    "ui": "tabs",
+    "tabs": [
+     {
+      "label": "About",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "gear"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "label": "Prices",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Item",
+         "Price"
+        ],
+        "rows": [
+         [
+          "Tent",
+          12
+         ],
+         [
+          "Kayak",
+          30
+         ],
+         [
+          "Stove",
+          5
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Rules",
+      "children": [
+       {
+        "ui": "callout",
+        "level": "info",
+        "text": {
+         "contains": [
+          "6"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-tabs-03",
+  "area": "complex",
+  "component": "tabs",
+  "variant": "four tabs, tables plus key-value",
+  "prompt": "Put the garden conference in four tabs: \"Day 1\", \"Day 2\", \"Day 3\" and \"Venue\". The day tabs each have a table with columns Time, Talk. Day 1: 09:00 Opening, 10:30 Soil health. Day 2: 09:30 Seed saving, 11:00 Composting. Day 3: 09:00 Pollinators, 12:00 Closing. Venue has key-value pairs Hall: Fern Room, Floor: 2.",
+  "expect": [
+   {
+    "ui": "tabs",
+    "tabs": [
+     {
+      "label": "Day 1",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Time",
+         "Talk"
+        ],
+        "rows": [
+         [
+          "09:00",
+          "Opening"
+         ],
+         [
+          "10:30",
+          "Soil health"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Day 2",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Time",
+         "Talk"
+        ],
+        "rows": [
+         [
+          "09:30",
+          "Seed saving"
+         ],
+         [
+          "11:00",
+          "Composting"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Day 3",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Time",
+         "Talk"
+        ],
+        "rows": [
+         [
+          "09:00",
+          "Pollinators"
+         ],
+         [
+          "12:00",
+          "Closing"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Venue",
+      "children": [
+       {
+        "ui": "keyvalue",
+        "items": [
+         {
+          "key": "Hall",
+          "value": "Fern Room"
+         },
+         {
+          "key": "Floor",
+          "value": 2
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-accordion-01",
+  "area": "complex",
+  "component": "accordion",
+  "variant": "two-question FAQ",
+  "prompt": "Give me an FAQ as an accordion with two sections. \"Can I cancel?\" - answer: yes, free up to 48 hours before. \"Do you ship abroad?\" - answer: only within Europe.",
+  "expect": [
+   {
+    "ui": "accordion",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "cancel"
+       ]
+      },
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "48"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "title": {
+       "contains": [
+        "abroad"
+       ]
+      },
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "Europe"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-accordion-02",
+  "area": "complex",
+  "component": "accordion",
+  "variant": "four text sections",
+  "prompt": "Turn this guest guide into an accordion with one section per topic, using the topic as the section title. Wi-Fi: the network is CedarGuest. Parking: use lot B behind the house. Check-out: leave by 11:00. Recycling: glass goes in the green bin.",
+  "expect": [
+   {
+    "ui": "accordion",
+    "items": [
+     {
+      "title": "Wi-Fi",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "CedarGuest"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "title": "Parking",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "lot B"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "title": "Check-out",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "11"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "title": "Recycling",
+      "children": [
+       {
+        "ui": "markdown",
+        "text": {
+         "contains": [
+          "green"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-accordion-03",
+  "area": "complex",
+  "component": "accordion",
+  "variant": "mixed children: table, callout, code",
+  "prompt": "Make an accordion for the Lumo lamp manual with three sections. \"Specifications\": a table with columns Spec, Value (Weight 1.2 kg, Battery 14 h). \"Safety\": an error-level callout saying never submerge the charger. \"Firmware\": a bash code block with the command lumo update --force",
+  "expect": [
+   {
+    "ui": "accordion",
+    "items": [
+     {
+      "title": "Specifications",
+      "children": [
+       {
+        "ui": "table",
+        "columns": [
+         "Spec",
+         "Value"
+        ],
+        "rows": [
+         [
+          "Weight",
+          "1.2 kg"
+         ],
+         [
+          "Battery",
+          "14 h"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "Safety",
+      "children": [
+       {
+        "ui": "callout",
+        "level": "error",
+        "text": {
+         "contains": [
+          "charger"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "title": "Firmware",
+      "children": [
+       {
+        "ui": "code",
+        "code": {
+         "contains": [
+          "lumo update --force"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-grid-01",
+  "area": "complex",
+  "component": "grid",
+  "variant": "2 columns of stats",
+  "prompt": "Show two stats side by side in a 2-column grid: Bikes out 17, Bikes free 8.",
+  "expect": [
+   {
+    "ui": "grid",
+    "columns": 2,
+    "children": [
+     {
+      "ui": "stat",
+      "label": "Bikes out",
+      "value": 17
+     },
+     {
+      "ui": "stat",
+      "label": "Bikes free",
+      "value": 8
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-grid-02",
+  "area": "complex",
+  "component": "grid",
+  "variant": "3 columns of six cards",
+  "prompt": "Lay out my six plants as a 3-column grid of cards, plant name as title and care note as subtitle: Basil - Water daily; Cactus - Water monthly; Fern - Mist often; Aloe - Water biweekly; Ivy - Water weekly; Orchid - Soak weekly.",
+  "expect": [
+   {
+    "ui": "grid",
+    "columns": 3,
+    "children": [
+     {
+      "ui": "card",
+      "title": "Basil",
+      "subtitle": "Water daily"
+     },
+     {
+      "ui": "card",
+      "title": "Cactus",
+      "subtitle": "Water monthly"
+     },
+     {
+      "ui": "card",
+      "title": "Fern",
+      "subtitle": "Mist often"
+     },
+     {
+      "ui": "card",
+      "title": "Aloe",
+      "subtitle": "Water biweekly"
+     },
+     {
+      "ui": "card",
+      "title": "Ivy",
+      "subtitle": "Water weekly"
+     },
+     {
+      "ui": "card",
+      "title": "Orchid",
+      "subtitle": "Soak weekly"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-grid-03",
+  "area": "complex",
+  "component": "grid",
+  "variant": "4 columns of mixed components",
+  "prompt": "Make a 4-column grid with, in order: a stat Temperature 21.5 °C, a stat Humidity 48%, a progress bar labeled Battery at 72%, and a success callout saying all sensors are online.",
+  "expect": [
+   {
+    "ui": "grid",
+    "columns": 4,
+    "children": [
+     {
+      "ui": "stat",
+      "label": "Temperature",
+      "value": "21.5"
+     },
+     {
+      "ui": "stat",
+      "label": "Humidity",
+      "value": "48"
+     },
+     {
+      "ui": "progress",
+      "value": 72,
+      "label": "Battery"
+     },
+     {
+      "ui": "callout",
+      "level": "success",
+      "text": {
+       "contains": [
+        "online"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-carousel-01",
+  "area": "complex",
+  "component": "carousel",
+  "variant": "three title cards",
+  "prompt": "Show a carousel of three cards, one for each lunch spot: Ramen Koi, Green Spoon, Taco Verde.",
+  "expect": [
+   {
+    "ui": "carousel",
+    "children": [
+     {
+      "ui": "card",
+      "title": "Ramen Koi"
+     },
+     {
+      "ui": "card",
+      "title": "Green Spoon"
+     },
+     {
+      "ui": "card",
+      "title": "Taco Verde"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-carousel-02",
+  "area": "complex",
+  "component": "carousel",
+  "variant": "cards with subtitles",
+  "prompt": "Make a swipeable carousel of hiking trail cards, trail name as title and the details as subtitle: Ridge Loop (7 km, moderate), Otter Creek (3 km, easy), Summit Trail (12 km, hard), Meadow Walk (2 km, easy).",
+  "expect": [
+   {
+    "ui": "carousel",
+    "children": [
+     {
+      "ui": "card",
+      "title": "Ridge Loop",
+      "subtitle": {
+       "contains": [
+        "7 km"
+       ]
+      }
+     },
+     {
+      "ui": "card",
+      "title": "Otter Creek",
+      "subtitle": {
+       "contains": [
+        "3 km"
+       ]
+      }
+     },
+     {
+      "ui": "card",
+      "title": "Summit Trail",
+      "subtitle": {
+       "contains": [
+        "12 km"
+       ]
+      }
+     },
+     {
+      "ui": "card",
+      "title": "Meadow Walk",
+      "subtitle": {
+       "contains": [
+        "2 km"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-carousel-03",
+  "area": "complex",
+  "component": "carousel",
+  "variant": "rich cards with image, badge, stat, button",
+  "prompt": "Build a product carousel. Each card has the name as title, a badge, the given image, a stat labeled \"Price\", and a button \"Add to cart\".\n1. Aster chair, $89, badge New, https://example.com/aster.jpg\n2. Birch chair, $120, badge Sale, https://example.com/birch.jpg\n3. Cove chair, $75, badge Popular, https://example.com/cove.jpg",
+  "expect": [
+   {
+    "ui": "carousel",
+    "children": [
+     {
+      "ui": "card",
+      "title": "Aster chair",
+      "badge": "New",
+      "image": "https://example.com/aster.jpg",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Price",
+        "value": "89"
+       }
+      ],
+      "actions": [
+       {
+        "label": "Add to cart"
+       }
+      ]
+     },
+     {
+      "ui": "card",
+      "title": "Birch chair",
+      "badge": "Sale",
+      "image": "https://example.com/birch.jpg",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Price",
+        "value": "120"
+       }
+      ],
+      "actions": [
+       {
+        "label": "Add to cart"
+       }
+      ]
+     },
+     {
+      "ui": "card",
+      "title": "Cove chair",
+      "badge": "Popular",
+      "image": "https://example.com/cove.jpg",
+      "children": [
+       {
+        "ui": "stat",
+        "label": "Price",
+        "value": "75"
+       }
+      ],
+      "actions": [
+       {
+        "label": "Add to cart"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-table-01",
+  "area": "complex",
+  "component": "table",
+  "variant": "3x3",
+  "prompt": "Put this in a table with columns Name, Team, Score: Ada, Red, 91; Bo, Blue, 84; Cy, Red, 77.",
+  "expect": [
+   {
+    "ui": "table",
+    "columns": [
+     "Name",
+     "Team",
+     "Score"
+    ],
+    "rows": [
+     [
+      "Ada",
+      "Red",
+      91
+     ],
+     [
+      "Bo",
+      "Blue",
+      84
+     ],
+     [
+      "Cy",
+      "Red",
+      77
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-table-02",
+  "area": "complex",
+  "component": "table",
+  "variant": "6x5 with negatives, decimals, caption",
+  "prompt": "Make a table with the caption \"Weekend forecast\" and columns City, Low C, High C, Rain mm, Sky.\nVarn: -4, 2, 0, Clear\nMistholm: 1, 6, 12.5, Rain\nOsk: -9, -1, 3.2, Snow\nPellin: 4, 11, 0, Sunny\nDrusa: 0, 5, 7, Fog\nQuill: -2, 3, 1.5, Cloudy",
+  "expect": [
+   {
+    "ui": "table",
+    "columns": [
+     "City",
+     "Low C",
+     "High C",
+     "Rain mm",
+     "Sky"
+    ],
+    "rows": [
+     [
+      "Varn",
+      -4,
+      2,
+      0,
+      "Clear"
+     ],
+     [
+      "Mistholm",
+      1,
+      6,
+      12.5,
+      "Rain"
+     ],
+     [
+      "Osk",
+      -9,
+      -1,
+      3.2,
+      "Snow"
+     ],
+     [
+      "Pellin",
+      4,
+      11,
+      0,
+      "Sunny"
+     ],
+     [
+      "Drusa",
+      0,
+      5,
+      7,
+      "Fog"
+     ],
+     [
+      "Quill",
+      -2,
+      3,
+      1.5,
+      "Cloudy"
+     ]
+    ],
+    "caption": "Weekend forecast"
+   }
+  ]
+ },
+ {
+  "id": "complex-table-03",
+  "area": "complex",
+  "component": "table",
+  "variant": "8x6",
+  "prompt": "Format this stock list as a table with columns SKU, Item, Stock, Reorder at, Supplier, Status:\nA-101, Hinge, 340, 100, Kestrel, OK\nA-102, Bracket, 45, 60, Kestrel, Low\nB-210, Dowel, 0, 200, Pinewright, Out\nB-215, Glue, 18, 15, Adhera, OK\nC-330, Screw M4, 1200, 500, Boltry, OK\nC-331, Screw M6, 410, 500, Boltry, Low\nD-404, Varnish, 9, 10, Glossa, Low\nD-409, Sandpaper, 75, 50, Glossa, OK",
+  "expect": [
+   {
+    "ui": "table",
+    "columns": [
+     "SKU",
+     "Item",
+     "Stock",
+     "Reorder at",
+     "Supplier",
+     "Status"
+    ],
+    "rows": [
+     [
+      "A-101",
+      "Hinge",
+      340,
+      100,
+      "Kestrel",
+      "OK"
+     ],
+     [
+      "A-102",
+      "Bracket",
+      45,
+      60,
+      "Kestrel",
+      "Low"
+     ],
+     [
+      "B-210",
+      "Dowel",
+      0,
+      200,
+      "Pinewright",
+      "Out"
+     ],
+     [
+      "B-215",
+      "Glue",
+      18,
+      15,
+      "Adhera",
+      "OK"
+     ],
+     [
+      "C-330",
+      "Screw M4",
+      1200,
+      500,
+      "Boltry",
+      "OK"
+     ],
+     [
+      "C-331",
+      "Screw M6",
+      410,
+      500,
+      "Boltry",
+      "Low"
+     ],
+     [
+      "D-404",
+      "Varnish",
+      9,
+      10,
+      "Glossa",
+      "Low"
+     ],
+     [
+      "D-409",
+      "Sandpaper",
+      75,
+      50,
+      "Glossa",
+      "OK"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-stats-01",
+  "area": "complex",
+  "component": "stats",
+  "variant": "three plain numbers",
+  "prompt": "Show these as a row of headline stats: Visitors 540, Signups 37, Refunds 2.",
+  "expect": [
+   {
+    "ui": "stats",
+    "items": [
+     {
+      "label": "Visitors",
+      "value": 540
+     },
+     {
+      "label": "Signups",
+      "value": 37
+     },
+     {
+      "label": "Refunds",
+      "value": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-stats-02",
+  "area": "complex",
+  "component": "stats",
+  "variant": "units and signed deltas",
+  "prompt": "Give me headline stats for this week versus last: Revenue $8.4k, up +12%; Churn 2.1%, down -0.4%; Avg response 320 ms, down -35 ms; Seats 58, unchanged.",
+  "expect": [
+   {
+    "ui": "stats",
+    "items": [
+     {
+      "label": "Revenue",
+      "value": "8.4k",
+      "delta": {
+       "contains": [
+        "12"
+       ]
+      },
+      "trend": "up"
+     },
+     {
+      "label": "Churn",
+      "value": "2.1",
+      "delta": {
+       "contains": [
+        "0.4"
+       ]
+      },
+      "trend": "down"
+     },
+     {
+      "label": "Avg response",
+      "value": "320",
+      "delta": {
+       "contains": [
+        "35"
+       ]
+      },
+      "trend": "down"
+     },
+     {
+      "label": "Seats",
+      "value": 58
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-stats-03",
+  "area": "complex",
+  "component": "stats",
+  "variant": "six stats with deltas",
+  "prompt": "Show my health summary as a row of stats, each with its change: Steps 8450 (+600), Sleep hours 6.5 (-0.5), Resting HR 61 (-2), Water L 1.8 (+0.3), Active min 42 (+7), Weight kg 70.4 (-0.6).",
+  "expect": [
+   {
+    "ui": "stats",
+    "items": [
+     {
+      "label": "Steps",
+      "value": "8450",
+      "delta": {
+       "contains": [
+        "600"
+       ]
+      },
+      "trend": "up"
+     },
+     {
+      "label": "Sleep hours",
+      "value": "6.5",
+      "delta": {
+       "contains": [
+        "0.5"
+       ]
+      },
+      "trend": "down"
+     },
+     {
+      "label": "Resting HR",
+      "value": "61",
+      "delta": {
+       "contains": [
+        "2"
+       ]
+      },
+      "trend": "down"
+     },
+     {
+      "label": "Water L",
+      "value": "1.8",
+      "delta": {
+       "contains": [
+        "0.3"
+       ]
+      },
+      "trend": "up"
+     },
+     {
+      "label": "Active min",
+      "value": "42",
+      "delta": {
+       "contains": [
+        "7"
+       ]
+      },
+      "trend": "up"
+     },
+     {
+      "label": "Weight kg",
+      "value": "70.4",
+      "delta": {
+       "contains": [
+        "0.6"
+       ]
+      },
+      "trend": "down"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-plan-01",
+  "area": "complex",
+  "component": "plan",
+  "variant": "three items",
+  "prompt": "Show my tax to-do as a checklist plan: Collect receipts is done, Fill tax form is in progress, Submit is still to do.",
+  "expect": [
+   {
+    "ui": "plan",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "receipts"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "tax form"
+       ]
+      },
+      "status": "active"
+     },
+     {
+      "title": {
+       "contains": [
+        "Submit"
+       ]
+      },
+      "status": "pending"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-plan-02",
+  "area": "complex",
+  "component": "plan",
+  "variant": "all five statuses",
+  "prompt": "Display the agent's plan titled \"Bug hunt\": 1. Check the logs (done) 2. Reproduce the bug (done) 3. Patch the parser (failed) 4. Write a test (skipped) 5. Open pull request (running) 6. Notify support (pending).",
+  "expect": [
+   {
+    "ui": "plan",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "logs"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "Reproduce"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "parser"
+       ]
+      },
+      "status": "error"
+     },
+     {
+      "title": {
+       "contains": [
+        "test"
+       ]
+      },
+      "status": "skipped"
+     },
+     {
+      "title": {
+       "contains": [
+        "pull request"
+       ]
+      },
+      "status": "active"
+     },
+     {
+      "title": {
+       "contains": [
+        "Notify"
+       ]
+      },
+      "status": "pending"
+     }
+    ],
+    "title": "Bug hunt"
+   }
+  ]
+ },
+ {
+  "id": "complex-plan-03",
+  "area": "complex",
+  "component": "plan",
+  "variant": "ten items",
+  "prompt": "Make a checklist plan for the meetup, in this order. Done: Book venue, Fix date, Send invites, Hire caterer. In progress: Pick music. Not started: Rent chairs, Print badges, Draft slides, Rehearse talk, Collect feedback.",
+  "expect": [
+   {
+    "ui": "plan",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "venue"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "date"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "invit"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "caterer"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "music"
+       ]
+      },
+      "status": "active"
+     },
+     {
+      "title": {
+       "contains": [
+        "chairs"
+       ]
+      },
+      "status": "pending"
+     },
+     {
+      "title": {
+       "contains": [
+        "badges"
+       ]
+      },
+      "status": "pending"
+     },
+     {
+      "title": {
+       "contains": [
+        "slides"
+       ]
+      },
+      "status": "pending"
+     },
+     {
+      "title": {
+       "contains": [
+        "rehears"
+       ]
+      },
+      "status": "pending"
+     },
+     {
+      "title": {
+       "contains": [
+        "feedback"
+       ]
+      },
+      "status": "pending"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-timeline-01",
+  "area": "complex",
+  "component": "timeline",
+  "variant": "three dated events",
+  "prompt": "Show a timeline of my parcel: Ordered on Monday, Shipped on Tuesday, Delivered on Thursday.",
+  "expect": [
+   {
+    "ui": "timeline",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "Order"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Mon"
+       ]
+      }
+     },
+     {
+      "title": {
+       "contains": [
+        "Shipped"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Tue"
+       ]
+      }
+     },
+     {
+      "title": {
+       "contains": [
+        "Delivered"
+       ]
+      },
+      "time": {
+       "contains": [
+        "Thu"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-timeline-02",
+  "area": "complex",
+  "component": "timeline",
+  "variant": "with statuses",
+  "prompt": "Timeline for the release: Design approved (3 Mar, done), Beta build (17 Mar, done), User testing (1 Apr, in progress), Launch (22 Apr, upcoming).",
+  "expect": [
+   {
+    "ui": "timeline",
+    "items": [
+     {
+      "title": {
+       "contains": [
+        "Design approved"
+       ]
+      },
+      "time": {
+       "contains": [
+        "3",
+        "Mar"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "Beta build"
+       ]
+      },
+      "time": {
+       "contains": [
+        "17",
+        "Mar"
+       ]
+      },
+      "status": "done"
+     },
+     {
+      "title": {
+       "contains": [
+        "User testing"
+       ]
+      },
+      "time": {
+       "contains": [
+        "1",
+        "Apr"
+       ]
+      },
+      "status": "active"
+     },
+     {
+      "title": {
+       "contains": [
+        "Launch"
+       ]
+      },
+      "time": {
+       "contains": [
+        "22",
+        "Apr"
+       ]
+      },
+      "status": "pending"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complex-timeline-03",
+  "area": "complex",
+  "component": "timeline",
+  "variant": "eight events with descriptions",
+  "prompt": "Tell our coffee company's history as a timeline, with the year as the time, the milestone as the title and the note as the description.\n2011 - Founded: began in a garage\n2013 - First shop: opened on Alder Street\n2015 - Online store: shipping to 4 countries\n2017 - Roastery: moved to the docks\n2019 - Second shop: in the old station\n2021 - Co-op: staff became owners\n2023 - Farm partner: direct beans from the hills\n2025 - Cafe school: first 20 students",
+  "expect": [
+   {
+    "ui": "timeline",
+    "items": [
+     {
+      "title": "Founded",
+      "time": "2011",
+      "text": {
+       "contains": [
+        "garage"
+       ]
+      }
+     },
+     {
+      "title": "First shop",
+      "time": "2013",
+      "text": {
+       "contains": [
+        "Alder"
+       ]
+      }
+     },
+     {
+      "title": "Online store",
+      "time": "2015",
+      "text": {
+       "contains": [
+        "4"
+       ]
+      }
+     },
+     {
+      "title": "Roastery",
+      "time": "2017",
+      "text": {
+       "contains": [
+        "docks"
+       ]
+      }
+     },
+     {
+      "title": "Second shop",
+      "time": "2019",
+      "text": {
+       "contains": [
+        "station"
+       ]
+      }
+     },
+     {
+      "title": "Co-op",
+      "time": "2021",
+      "text": {
+       "contains": [
+        "owners"
+       ]
+      }
+     },
+     {
+      "title": "Farm partner",
+      "time": "2023",
+      "text": {
+       "contains": [
+        "hills"
+       ]
+      }
+     },
+     {
+      "title": "Cafe school",
+      "time": "2025",
+      "text": {
+       "contains": [
+        "20"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-markdown-01",
+  "area": "simple",
+  "component": "markdown",
+  "variant": "formatted text in a card",
+  "prompt": "Put a card titled \"House rules\" on screen with formatted text inside: no smoking, quiet after 10 pm, and shoes off at the door.",
+  "expect": [
+   {
+    "ui": "card",
+    "title": "House rules",
+    "children": [
+     {
+      "ui": "markdown",
+      "text": {
+       "contains": [
+        "smoking",
+        "10",
+        "shoes"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-callout-01",
+  "area": "simple",
+  "component": "callout",
+  "variant": "warning note",
+  "prompt": "Flag this to me as a warning callout: the parking garage closes at 9 pm tonight.",
+  "expect": [
+   {
+    "ui": "callout",
+    "level": "warning",
+    "text": {
+     "contains": [
+      "garage",
+      "9"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-code-01",
+  "area": "simple",
+  "component": "code",
+  "variant": "python snippet",
+  "prompt": "Show me a Python code block that defines a function called double which returns its argument x times 2.",
+  "expect": [
+   {
+    "ui": "code",
+    "language": "python",
+    "code": {
+     "contains": [
+      "def double",
+      "return",
+      "2"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-quote-01",
+  "area": "simple",
+  "component": "quote",
+  "variant": "quote with author",
+  "prompt": "Display this as a quote attributed to Tamsin Orrel: \"A small garden, kept well, feeds more than a large one forgotten.\"",
+  "expect": [
+   {
+    "ui": "quote",
+    "text": {
+     "contains": [
+      "small garden",
+      "forgotten"
+     ]
+    },
+    "author": {
+     "contains": [
+      "Tamsin Orrel"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-sources-01",
+  "area": "simple",
+  "component": "sources",
+  "variant": "two citations",
+  "prompt": "List my sources as citations: \"Compost basics\" at https://example.com/compost and \"Worm bin guide\" at https://example.com/worms",
+  "expect": [
+   {
+    "ui": "sources",
+    "items": [
+     {
+      "title": "Compost basics",
+      "url": "https://example.com/compost"
+     },
+     {
+      "title": "Worm bin guide",
+      "url": "https://example.com/worms"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-badges-01",
+  "area": "simple",
+  "component": "badges",
+  "variant": "coloured tags",
+  "prompt": "Show three badges for this dish: Vegan in green, Spicy in red, New in blue.",
+  "expect": [
+   {
+    "ui": "badges",
+    "items": [
+     {
+      "label": "Vegan",
+      "color": "green"
+     },
+     {
+      "label": "Spicy",
+      "color": "red"
+     },
+     {
+      "label": "New",
+      "color": "blue"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-divider-01",
+  "area": "simple",
+  "component": "divider",
+  "variant": "labelled separator",
+  "prompt": "Add a horizontal divider labeled \"Older messages\".",
+  "expect": [
+   {
+    "ui": "divider",
+    "label": "Older messages"
+   }
+  ]
+ },
+ {
+  "id": "simple-stat-01",
+  "area": "simple",
+  "component": "stat",
+  "variant": "one number with change",
+  "prompt": "Show a single stat: monthly downloads are 9320, up +8% from last month.",
+  "expect": [
+   {
+    "ui": "stat",
+    "label": {
+     "contains": [
+      "download"
+     ]
+    },
+    "value": "9320",
+    "delta": {
+     "contains": [
+      "8"
+     ]
+    },
+    "trend": "up"
+   }
+  ]
+ },
+ {
+  "id": "simple-keyvalue-01",
+  "area": "simple",
+  "component": "keyvalue",
+  "variant": "three facts",
+  "prompt": "Show these details as key-value pairs: Order: B-77, Status: Packed, Courier: Swiftleaf.",
+  "expect": [
+   {
+    "ui": "keyvalue",
+    "items": [
+     {
+      "key": "Order",
+      "value": "B-77"
+     },
+     {
+      "key": "Status",
+      "value": "Packed"
+     },
+     {
+      "key": "Courier",
+      "value": "Swiftleaf"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-progress-01",
+  "area": "simple",
+  "component": "progress",
+  "variant": "percent bar",
+  "prompt": "Show a progress bar labeled \"Profile setup\" at 80%.",
+  "expect": [
+   {
+    "ui": "progress",
+    "value": 80,
+    "label": "Profile setup"
+   }
+  ]
+ },
+ {
+  "id": "simple-json-01",
+  "area": "simple",
+  "component": "json",
+  "variant": "raw object tree",
+  "prompt": "Show this API response as a JSON tree viewer: id is 7, name is \"probe\", tags are a and b, active is true. Use the keys id, name, tags, active.",
+  "expect": [
+   {
+    "ui": "json",
+    "data": {
+     "id": 7,
+     "name": "probe",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "active": true
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-image-01",
+  "area": "simple",
+  "component": "image",
+  "variant": "image with caption",
+  "prompt": "Show the image at https://example.com/harbor.jpg with the caption \"Harbor at dawn\".",
+  "expect": [
+   {
+    "ui": "image",
+    "src": "https://example.com/harbor.jpg",
+    "caption": "Harbor at dawn"
+   }
+  ]
+ },
+ {
+  "id": "simple-gallery-01",
+  "area": "simple",
+  "component": "gallery",
+  "variant": "three images",
+  "prompt": "Show a photo gallery of these, in order: https://example.com/kitchen.jpg, https://example.com/bedroom.jpg, https://example.com/garden.jpg",
+  "expect": [
+   {
+    "ui": "gallery",
+    "images": [
+     {
+      "src": "https://example.com/kitchen.jpg"
+     },
+     {
+      "src": "https://example.com/bedroom.jpg"
+     },
+     {
+      "src": "https://example.com/garden.jpg"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-video-01",
+  "area": "simple",
+  "component": "video",
+  "variant": "video with caption",
+  "prompt": "Embed the video https://example.com/knots.mp4 with the caption \"Tying a bowline\".",
+  "expect": [
+   {
+    "ui": "video",
+    "src": "https://example.com/knots.mp4",
+    "caption": "Tying a bowline"
+   }
+  ]
+ },
+ {
+  "id": "simple-audio-01",
+  "area": "simple",
+  "component": "audio",
+  "variant": "audio player with title",
+  "prompt": "Give me an audio player for https://example.com/ep4.mp3, titled \"Episode 4: Tide Pools\".",
+  "expect": [
+   {
+    "ui": "audio",
+    "src": "https://example.com/ep4.mp3",
+    "title": {
+     "contains": [
+      "Tide Pools"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-file-01",
+  "area": "simple",
+  "component": "file",
+  "variant": "download",
+  "prompt": "Offer a file download named minutes.pdf, located at https://example.com/files/minutes.pdf",
+  "expect": [
+   {
+    "ui": "file",
+    "name": "minutes.pdf",
+    "url": "https://example.com/files/minutes.pdf"
+   }
+  ]
+ },
+ {
+  "id": "simple-link_preview-01",
+  "area": "simple",
+  "component": "link_preview",
+  "variant": "rich link",
+  "prompt": "Show a link preview for https://example.com/seed-swap with the title \"Spring seed swap\" and the description \"Bring seeds, take seeds.\"",
+  "expect": [
+   {
+    "ui": "link_preview",
+    "url": "https://example.com/seed-swap",
+    "title": "Spring seed swap",
+    "description": {
+     "contains": [
+      "seeds"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "simple-buttons-01",
+  "area": "simple",
+  "component": "buttons",
+  "variant": "two actions",
+  "prompt": "Give me two buttons: \"Approve\" and \"Reject\".",
+  "expect": [
+   {
+    "ui": "buttons",
+    "items": [
+     {
+      "label": "Approve"
+     },
+     {
+      "label": "Reject"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-quick_replies-01",
+  "area": "simple",
+  "component": "quick_replies",
+  "variant": "follow-up chips",
+  "prompt": "Offer me these quick replies to tap: \"Show cheaper ones\", \"Only direct flights\", \"Change dates\".",
+  "expect": [
+   {
+    "ui": "quick_replies",
+    "options": [
+     "Show cheaper ones",
+     "Only direct flights",
+     "Change dates"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-choice-01",
+  "area": "simple",
+  "component": "choice",
+  "variant": "multi-select question with other",
+  "prompt": "Ask me which pizza toppings I want, letting me pick more than one: Olives, Basil, Chili, Feta. Also let me type something else.",
+  "expect": [
+   {
+    "ui": "choice",
+    "question": {
+     "contains": [
+      "topping"
+     ]
+    },
+    "options": [
+     "Olives",
+     "Basil",
+     "Chili",
+     "Feta"
+    ],
+    "multiple": true,
+    "allow_other": true
+   }
+  ]
+ },
+ {
+  "id": "simple-confirm-01",
+  "area": "simple",
+  "component": "confirm",
+  "variant": "destructive confirmation",
+  "prompt": "Ask me to confirm with the question \"Delete the album Old scans?\". It's a dangerous action, and the confirm button should say \"Delete\".",
+  "expect": [
+   {
+    "ui": "confirm",
+    "title": {
+     "contains": [
+      "Old scans"
+     ]
+    },
+    "confirm_label": "Delete",
+    "danger": true
+   }
+  ]
+ },
+ {
+  "id": "simple-rating-01",
+  "area": "simple",
+  "component": "rating",
+  "variant": "thumbs feedback",
+  "prompt": "Ask me for thumbs up or thumbs down feedback on whether the recipe helped.",
+  "expect": [
+   {
+    "ui": "rating",
+    "style": [
+     "thumbs"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-list-01",
+  "area": "simple",
+  "component": "list",
+  "variant": "rows with subtitles",
+  "prompt": "Show a list of cafes with the rating as each row's subtitle: Cafe Ondine 4.7 stars, The Brass Kettle 4.4 stars, Nook & Crumb 4.2 stars.",
+  "expect": [
+   {
+    "ui": "list",
+    "items": [
+     {
+      "title": "Cafe Ondine",
+      "subtitle": {
+       "contains": [
+        "4.7"
+       ]
+      }
+     },
+     {
+      "title": "The Brass Kettle",
+      "subtitle": {
+       "contains": [
+        "4.4"
+       ]
+      }
+     },
+     {
+      "title": "Nook & Crumb",
+      "subtitle": {
+       "contains": [
+        "4.2"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "simple-step-01",
+  "area": "simple",
+  "component": "step",
+  "variant": "finished tool step",
+  "prompt": "Show an agent step titled \"Searching the recipe index\" marked as done.",
+  "expect": [
+   {
+    "ui": "step",
+    "title": {
+     "contains": [
+      "recipe index"
+     ]
+    },
+    "status": "done"
+   }
+  ]
+ },
+ {
+  "id": "simple-reasoning-01",
+  "area": "simple",
+  "component": "reasoning",
+  "variant": "collapsible reasoning",
+  "prompt": "Show this in a collapsible reasoning block: the night train is cheaper than flying once you count the saved hotel night.",
+  "expect": [
+   {
+    "ui": "reasoning",
+    "text": {
+     "contains": [
+      "train",
+      "hotel"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "no-ui-01",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "one fact: capital",
+  "prompt": "What's the capital of Australia?",
+  "expect": [],
+  "answer_any": [
+   "canberra"
+  ],
+  "answer_not": [
+   "capital of australia is sydney"
+  ]
+ },
+ {
+  "id": "no-ui-02",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "short arithmetic",
+  "prompt": "What is 15% of 80?",
+  "expect": [],
+  "answer_any": [
+   "12",
+   "twelve"
+  ]
+ },
+ {
+  "id": "no-ui-03",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "one fact: chemistry",
+  "prompt": "What is the chemical symbol for gold?",
+  "expect": [],
+  "answer_any": [
+   "au"
+  ]
+ },
+ {
+  "id": "no-ui-04",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "term meaning",
+  "prompt": "In one sentence, what does HTTP status code 404 mean?",
+  "expect": [],
+  "answer_any": [
+   "not found",
+   "not be found",
+   "could not find",
+   "couldn't find",
+   "cannot find",
+   "can't find",
+   "does not exist",
+   "doesn't exist"
+  ]
+ },
+ {
+  "id": "no-ui-05",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "short explanation",
+  "prompt": "Briefly, why does ice float on water?",
+  "expect": [],
+  "answer_any": [
+   "dense",
+   "denser",
+   "density"
+  ]
+ },
+ {
+  "id": "no-ui-06",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "yes/no with reason",
+  "prompt": "Is 91 a prime number? Answer briefly.",
+  "expect": [],
+  "answer_any": [
+   "not prime",
+   "not a prime",
+   "isn't prime",
+   "isn't a prime",
+   "composite",
+   "7 × 13",
+   "7 x 13",
+   "7 * 13",
+   "7 and 13",
+   "13 × 7",
+   "7×13",
+   "7x13",
+   "divisible by 7",
+   "no,",
+   "no."
+  ]
+ },
+ {
+  "id": "no-ui-07",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "unit conversion",
+  "prompt": "How many minutes are in three and a half hours?",
+  "expect": [],
+  "answer_any": [
+   "210"
+  ]
+ },
+ {
+  "id": "no-ui-08",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "word meaning",
+  "prompt": "What's a synonym for \"happy\"? Just give me one.",
+  "expect": [],
+  "answer_any": [
+   "joyful",
+   "glad",
+   "cheerful",
+   "content",
+   "pleased",
+   "delighted",
+   "elated",
+   "merry",
+   "joyous",
+   "upbeat",
+   "jolly",
+   "blissful",
+   "ecstatic",
+   "thrilled",
+   "sunny"
+  ]
+ },
+ {
+  "id": "no-ui-09",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "one fact: planet",
+  "prompt": "Which planet is closest to the Sun?",
+  "expect": [],
+  "answer_any": [
+   "mercury"
+  ]
+ },
+ {
+  "id": "no-ui-10",
+  "area": "no_ui",
+  "component": "none",
+  "variant": "short advice",
+  "prompt": "Should I keep fresh bananas in the fridge if they're still green? One or two sentences please.",
+  "expect": [],
+  "answer_any": [
+   "room temperature",
+   "counter",
+   "don't refrigerate",
+   "do not refrigerate",
+   "not in the fridge",
+   "shouldn't",
+   "should not",
+   "no,",
+   "no."
+  ]
+ }
+]

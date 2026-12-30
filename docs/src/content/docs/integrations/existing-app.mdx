@@ -222,6 +222,8 @@ socket.onmessage = ({ data }) => renderer.push(JSON.parse(data));
 
 File uploads, the conversation list, edit, regenerate and feedback belong to DyUI's own chat page and aren't part of the protocol. If you want all of that inside another site, [embed the whole chat](../../deploy/production/#security-headers) with `App(embed_origins=[...])`.
 
+`dyui.js` is new in DyUI 1.5. So far it has been tested in Chromium with scripted answers, not yet in Safari, Firefox or on phones, nor with a live model. Try it in the browsers your users have, and [report what breaks](https://github.com/sohammmzzz/dyui/issues).
+
 ## Complete example
 
 A server with its own page, and an agent added to it. It needs no API key.

@@ -2,7 +2,7 @@
 
 All notable changes to DyUI are documented here. DyUI follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.5.0 — 2026-12-30
 
 ### Added
 
@@ -13,6 +13,8 @@ All notable changes to DyUI are documented here. DyUI follows [Semantic Versioni
 - Examples: `examples/existing_app` (a billing app with an agent in it) and `examples/protocol_node` (an agent written in Node).
 
 DyUI's own chat page, its API and existing apps are unchanged; the endpoint exists only when you ask for it.
+
+`dyui.js` is new: so far it has been tested in Chromium with scripted answers, not yet in Safari, Firefox or on phones, nor with a live model.
 
 ## 1.4.0 — 2026-12-23
 

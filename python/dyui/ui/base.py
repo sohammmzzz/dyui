@@ -621,6 +621,8 @@ def validate_component(
                 return instance
             except ValidationError as exc:
                 last = exc
+                if ref is not None:  # never draw part of what the data says
+                    raise RefError(format_errors(exc)) from None
                 if not _drop_invalid(cls, payload, exc):
                     break
     finally:

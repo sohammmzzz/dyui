@@ -11,6 +11,7 @@ from fractions import Fraction
 from types import SimpleNamespace
 
 import httpx
+import pydantic
 import pytest
 
 import dyui
@@ -292,7 +293,9 @@ def test_keyvalue_progress_json():
     assert "8 rows match" in refused({"ui": "keyvalue", "data": "sales"})
     d = sets(goal=[{"team": "a", "done": 30, "target": 40}])
     assert props({"ui": "progress", "data": "goal", "value": "done", "max": "target"}, d)["max"] == 40
-    assert props({"ui": "progress", "data": "goal", "value": "done"}, d)["value"] == 30
+    assert '"max" is missing' in refused({"ui": "progress", "data": "goal", "value": "done"}, d)  # 30 what? not 30%
+    d.add("share", [{"team": "a", "done": 30}], units={"done": "%"})
+    assert props({"ui": "progress", "data": "share", "value": "done"}, d)["value"] == 30
     assert "must be a column" in refused({"ui": "progress", "data": "goal", "value": "done", "max": 60}, d)
     assert props({"ui": "json", "data": "sales", "limit": 1})["data"] == [ROWS[0]]
 
@@ -381,7 +384,7 @@ def test_typed_values_beside_a_reference_are_ignored():
 @pytest.mark.parametrize("obj, message", [
     (chart(data="orders"), "the data here is sales"), (chart(y="profit"), "no column 'profit'"), (chart(x="week"), "no column 'week'"),
     (chart(x=None), '"x" is missing'), (chart(y=""), '"y" is missing'), (chart(op="sum", y="month"), "isn't a number column"),
-    (chart(op="product"), "op"), (chart(op="sum", limit=0), "at least 1"), (chart(formula="revenue*2"), "isn't supported"),
+    (chart(op="product"), "op"), (chart(op="sum", limit=0), "at least 1"), (chart(formula="revenue*2"), "register calculated values"),
     ({"ui": "stat", "label": "x", "data": "sales", "value": 48200}, "no column '48200'"),
     ({"ui": "stat", "data": "sales", "value": "revenue", "op": "sum"}, "label"),
 ])
@@ -438,6 +441,176 @@ def test_random_references_agree_with_an_independent_sum():
         assert node["props"]["labels"] == list(groups)
         got = node["props"]["series"][0]["data"]
         assert [None if e is None else float(e) for e in expected] == got
+
+
+# ------------------------------------------------------------------ a key that isn't understood
+@pytest.mark.parametrize("extra", [{"region": "EU"}, {"condition": {"region": "EU"}}, {"wehre": {"region": "EU"}}, {"offset": 2}, {"period": "month"},
+                                   {"granularity": "month"}, {"having": {"n": 3}}, {"cumulative": True}, {"normalize": True}, {"columns": ["month"]}])
+def test_unknown_keys_are_refused_not_skipped(extra):
+    """Skipping one would draw a number for something else under a believable label."""
+    stat = {"ui": "stat", "label": "EU total", "data": "sales", "value": "revenue", "op": "sum"}
+    if "columns" not in extra:
+        assert next(iter(extra)) in refused({**stat, **extra})
+        assert refused({"ui": "stats", "data": "sales", **extra, "items": [{"label": "a", "value": "revenue", "op": "sum"}]})
+    assert next(iter(extra)) in refused(chart(op="sum", **extra))
+
+
+def test_looks_and_typed_leftovers_are_ignored():
+    p = props(chart(op="sum", color="blue", legend=True, height=300, x_label="Month", unit="$k", labels=["a"], series=[], by=None, period="", offset=None))
+    assert p["series"][0]["data"][0] == 100000
+    assert props({"ui": "stat", "title": "Total", "data": "sales", "column": "revenue", "aggregate": "total"})["value"] == "$436,200"
+    assert props({"ui": "chart", "type": "bar", "data": "sales", "x_axis": "month", "y_axis": "revenue", "op": "sum"})["kind"] == "bar"
+
+
+def test_other_names_for_a_filter_count_even_beside_an_empty_one():
+    ref = {"ui": "stat", "label": "EU", "data": "sales", "value": "revenue", "op": "sum"}
+    for where in ({"filter": {"region": "EU"}}, {"where": None, "filter": {"region": "EU"}}, {"where": {}, "filters": {"region": "EU"}}):
+        assert props({**ref, **where})["value"] == "$185,000"
+    assert "disagree" in refused({**ref, "where": {"region": "US"}, "filter": {"region": "EU"}})
+
+
+def test_stats_add_their_shared_filter_to_each_item():
+    item = {"label": "EU April", "value": "revenue", "op": "sum", "where": {"month": "Apr"}}
+    for shared in ({"where": {"region": "EU"}}, {"filter": {"region": "EU"}}):
+        assert props({"ui": "stats", "data": "sales", **shared, "items": [item]})["items"][0]["value"] == "$52,100"
+
+
+def test_top_means_the_largest():
+    d = sets(stock=[{"item": f"i{n}", "n": n} for n in (3, 9, 1, 7, 5)])
+    ref = {"ui": "chart", "kind": "bar", "data": "stock", "x": "item", "y": "n"}
+    assert props({**ref, "top": 2}, d)["labels"] == ["i9", "i7"]
+    assert props({**ref, "top": 2, "sort": "y"}, d)["labels"] == ["i1", "i3"]
+    assert [r[0] for r in props({"ui": "table", "data": "stock", "top": 2}, d)["rows"]] == ["i9", "i7"]
+    assert "first 2 of 5 shown" in props({**ref, "limit": 2}, d)["source"]
+    assert "disagree" in refused({**ref, "top": 2, "limit": 3}, d)
+
+
+def test_a_typed_figure_in_help_is_left_out():
+    ref = {"ui": "stat", "label": "a", "data": "sales", "value": "revenue", "op": "sum"}
+    assert "help" not in props({**ref, "help": "Up from 800,000"}) and props({**ref, "help": "All regions"})["help"] == "All regions"
+
+
+# ------------------------------------------------------------------ found in review
+SNEAKY = [
+    {"ui": "stat", "label": "a", "value": "$", "unit": "41,200"}, {"ui": "stat", "label": "a", "value": "Rs.41200"},
+    {"ui": "stat", "label": "a", "value": "USD41200"}, {"ui": "stat", "label": "a", "value": "½"}, {"ui": "stat", "label": "a", "value": "④①"},
+    {"ui": "stat", "label": "a", "value": "eight hundred thousand"}, {"ui": "stat", "label": "a", "value": "up", "help": "to 900"},
+    {"ui": "table", "columns": ["Revenue", "$41,200"], "rows": [["Orders", "up"]]},
+    {"ui": "table", "headers": ["Revenue", "$41,200"], "rows": [["Orders", "up"]]},
+    {"ui": "table", "rows": [{"Revenue": "total", "$41,200": "ok"}]}, {"ui": "table", "columns": ["a"], "rows": [[{"41200": None}]]},
+    {"ui": "json", "data": {"revenue": {"41200": None}}}, {"ui": "keyvalue", "items": [{"key": "a", "value": {"41200": True}}]},
+]
+
+
+@pytest.mark.parametrize("obj", SNEAKY, ids=lambda o: json.dumps(o)[:60])
+def test_numbers_in_odd_places_are_refused(obj):
+    assert "must come from the data" in refused(obj)
+
+
+def test_subclasses_of_builtins_follow_the_same_rules():
+    class SalesChart(ui.Chart):
+        """A sales chart."""
+
+    class Facts(ui.KeyValue):
+        """Facts."""
+
+    class Cost(dyui.Component):
+        """A cost."""
+        amount: float = pydantic.Field(alias="cost")
+
+        def render(self):
+            return ui.Stat("Cost", self.amount)
+
+    cat = genui.Catalog([SalesChart, Facts, Cost])
+    for bad in ({"ui": "sales_chart", "kind": "bar", "labels": ["Jan"], "data": [41200]}, {"ui": "facts", "data": {"Revenue": 41200}},
+                {"ui": "cost", "cost": 41200}):
+        assert cat.validate(bad, data=sets())["ui"] == "invalid", bad
+    node = cat.validate({**chart(op="sum"), "ui": "sales_chart"}, data=sets())
+    assert node["ui"] == "chart" and node["props"]["series"][0]["data"][0] == 100000 and node["props"]["__ref__"]["ui"] == "sales_chart"
+    p = FenceParser(cat, data=sets(), throttle_chars=1, throttle_seconds=0)
+    for ch in '```dyui\n{"ui":"sales_chart","kind":"bar","series":[{"data":[777,888]}]':
+        for ev in p.feed(ch):
+            assert isinstance(ev, (ComponentStart, ComponentUpdate)) and "777" not in json.dumps(ev.node)
+
+
+def test_bad_references_never_raise():
+    d = sets(mix=[{"k": 1, "d": "2026-01-02", "v": 1}, {"k": "a", "d": "2026-02-02", "v": 2}, {"k": True, "d": "2026-02-03", "v": 10 ** 400}])
+    p = props({"ui": "table", "data": "mix", "columns": ["k", "d", "v"], "op": "sum", "per": "month"}, d)
+    assert p["rows"] == [["1", "Jan 2026", 1], ["a", "Feb 2026", 2], ["Yes", "Feb 2026", None]]
+    for where in ('{"revenue":{">=":NaN}}', '{"revenue":{"<=":Infinity}}', {"revenue": {">": [1]}}, {"region": {"EU": {}}}, {"region": [["EU"]]}, "EU", 5, [1]):
+        assert refused({"ui": "stat", "label": "a", "data": "sales", "value": "revenue", "op": "sum", "where": where}), where
+    rng = random.Random(3)
+    odd = [None, "", 5, -1.5, True, [], {}, [None], {"a": 1}, "sales", "revenue", "-", "1e999", "x" * 500, ["month", 3], {"month": None}, "\u0000"]
+    for _ in range(3000):
+        name = rng.choice(["chart", "table", "stat", "stats", "keyvalue", "progress", "json"])
+        keys = ["kind", "x", "y", "by", "op", "per", "where", "sort", "limit", "columns", "value", "max", "vs", "items", "label", "top", "filter", "data"]
+        obj = {"ui": name, "data": "sales", **{k: rng.choice(odd) for k in rng.sample(keys, 4)}}
+        draw(obj, d)
+
+
+def test_an_internal_error_is_refused_and_logged(monkeypatch, caplog):
+    monkeypatch.setattr("dyui.genui.refs._filter", lambda *a: 1 / 0)
+    assert "couldn't be worked out" in refused(chart(op="sum"))
+    assert "couldn't be resolved" in caplog.text
+
+
+def test_months_sort_by_date_and_missing_goes_last():
+    d = sets(log=[{"d": f"2026-{m:02d}-01", "cat": None if m == 3 else f"c{m}", "v": m} for m in range(1, 13)])
+    ref = {"ui": "table", "data": "log", "columns": ["d", "v"], "op": "sum", "per": "month"}
+    assert [r[0] for r in props({**ref, "sort": "-d", "limit": 3}, d)["rows"]] == ["Dec 2026", "Nov 2026", "Oct 2026"]
+    rows = props({"ui": "table", "data": "log", "columns": ["cat", "v"], "op": "sum", "sort": "cat"}, d)["rows"]
+    assert rows[-1][0] == "(missing)"
+
+
+def test_date_time_filters_accept_a_space():
+    d = sets(log=[{"ts": datetime(2026, 3, 1, h, 30), "h": h} for h in range(24)])
+    ref = {"ui": "stat", "label": "a", "data": "log", "value": "h", "op": "min"}
+    for bound in ("2026-03-01 12:00", "2026-03-01T12:00"):
+        assert props({**ref, "where": {"ts": {">=": bound}}}, d)["value"] == "12"
+
+
+def test_codes_are_groups_and_counts_say_so():
+    d = sets(t=[{"year": 2025, "rev": 1}, {"year": 2025, "rev": 2}, {"year": 2026, "rev": 4}], sku=[{"sku": "1e5"}, {"sku": "100000"}])
+    assert props({"ui": "table", "data": "t", "columns": ["year", "rev"], "op": "sum"}, d)["rows"] == [["2025", 3], ["2026", 4]]
+    assert props({"ui": "stat", "label": "n", "data": "sku", "value": "sku", "op": "distinct"}, d)["value"] == "2"
+    assert props({"ui": "table", "data": "sales", "columns": ["region", "revenue"], "op": "count"})["columns"] == ["region", "revenue (count)"]
+
+
+def test_sort_uses_a_real_column_first():
+    d = sets(t=[{"m": "a", "rev": 1, "count": 9}, {"m": "b", "rev": 2, "count": 3}])
+    assert "can't sort by" in refused({"ui": "chart", "kind": "bar", "data": "t", "x": "m", "y": "rev", "sort": "-count"}, d)
+
+
+def test_switch_off_leaves_other_text_in_data_alone():
+    d = sets("model")
+    assert draw({"ui": "json", "data": '{"status":"ok"}'}, d)["status"] == "done"
+    assert draw(chart(op="sum"), d)["props"]["series"][0]["data"][0] == 100000
+
+
+def test_hidden_values_stay_out_of_every_message():
+    from dyui.llm._stream import _Judge
+
+    d = DataSets("python")
+    d.add("staff", [{"name": "Ana", "d": "2026-03", "pay": 777}, {"name": "Ana", "d": "2026-04", "pay": 778}], sample=0)
+    for obj in ({"ui": "chart", "kind": "bar", "data": "staff", "x": "name", "y": "pay"},
+                {"ui": "chart", "kind": "bar", "data": "staff", "x": "d", "y": "pay", "op": "sum", "per": "day"}):
+        assert not any(v in refused(obj, d) for v in ("Ana", "2026-03", "777"))
+    for obj in ({"ui": "stats", "items": [{"label": "Pay", "data": "staff", "value": "pay", "op": "max"}]},
+                {"ui": "stat", "label": "Pay", "data": "staff", "value": "pay", "op": "max"}):
+        node, text = _Judge(CAT, d)(obj)
+        assert node is not None and "778" not in text
+
+
+def test_many_filter_values_stay_fast_and_bounded():
+    import time
+
+    d = DataSets("python")
+    d.add("big", [{"id": f"r{i}", "v": i} for i in range(50_000)])
+    started = time.perf_counter()
+    for _ in range(20):
+        props({"ui": "stat", "label": "a", "data": "big", "value": "v", "op": "sum", "where": {"id": [f"R{i}" for i in range(5)]}}, d)
+    assert time.perf_counter() - started < 10
+    assert "at most 500" in refused({"ui": "stat", "label": "a", "data": "big", "value": "v", "op": "sum", "where": {"id": ["r1"] * 501}}, d)
 
 
 # ------------------------------------------------------------------ custom components

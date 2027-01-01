@@ -55,8 +55,8 @@ class _Judge:
         if inside:
             return (node if self.last_round else None), TOOL_ERROR.format(error=inside)
         ref = instance._ref or {}
-        source = self.data.get(ref.get("data")) if isinstance(ref.get("data"), str) else None
-        if source is not None and not source.sample:  # its values are kept from the model
+        used = [self.data.get(r.get("data")) for r in (ref, *(ref.get("items") or [])) if isinstance(r.get("data"), str)]
+        if any(d is None or not d.sample for d in used):  # values kept from the model
             return node, TOOL_RESULT
         values = shown_values(instance.to_node("c_shown")) if type(instance).__dyui__.builtin else None
         return node, TOOL_RESULT + (f" Values shown: {values}" if values else "")

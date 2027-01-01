@@ -34,9 +34,10 @@ MAX_DATASETS = 50
 """Most datasets one conversation keeps; adding more drops the oldest."""
 
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
-# A number written as text. Leading zeros mean a code (a zip, a phone), not a number.
-_NUMBER_TEXT = re.compile(r"-?(?:0|[1-9]\d{0,29})(?:\.\d{1,30})?(?:[eE][+-]?\d{1,2})?")
+# A number written as text. Leading zeros mean a code (a zip, a phone), and "1e5" may be one.
+_NUMBER_TEXT = re.compile(r"-?(?:0|[1-9][0-9]{0,29})(?:\.[0-9]{1,30})?")
 _DATE_TEXT = re.compile(r"\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01])(?:[T ]\d{2}:\d{2}.*)?)?")
+_HUGE = 10**300  # past this a browser shows Infinity; such a value counts as missing
 _CELL_CHARS = 80  # longest cell shown to the model
 
 
@@ -68,11 +69,11 @@ def _plain(value: Any) -> Any:
     if isinstance(value, str):
         return value if value.strip() else None
     if isinstance(value, int):
-        return int(value)
+        return int(value) if abs(value) < _HUGE else None
     if isinstance(value, float):
         return float(value) if math.isfinite(value) else None
     if isinstance(value, Decimal):
-        return value if value.is_finite() else None
+        return value if value.is_finite() and abs(value) < _HUGE else None
     if isinstance(value, (date, datetime, time)):
         try:
             text = value.isoformat()
@@ -95,17 +96,27 @@ def to_number(cell: Any) -> Optional[Decimal]:
     if cell is None or isinstance(cell, bool):
         return None
     if isinstance(cell, Decimal):
-        return cell
+        return cell if cell.is_finite() else None
     if isinstance(cell, int):
         return Decimal(cell)
     if isinstance(cell, float):
-        return Decimal(repr(cell))
+        return Decimal(repr(cell)) if math.isfinite(cell) else None
     if isinstance(cell, str) and _NUMBER_TEXT.fullmatch(cell.strip()):
         try:
             return Decimal(cell.strip())
         except InvalidOperation:  # pragma: no cover - the pattern already excludes these
             return None
     return None
+
+
+def timestamp(text: str) -> str:
+    """``2026-03-01 12:00`` written the way a date column may hold it: with a ``T``."""
+    return text[:10] + "T" + text[11:] if re.match(r"\d{4}-\d{2}-\d{2} \d", text) else text
+
+
+def same_text(text: str) -> str:
+    """What two spellings of one value have in common."""
+    return timestamp(text.strip()).casefold()
 
 
 def _column_type(cells: Iterable[Any]) -> str:
@@ -213,13 +224,15 @@ class Data:
             if column and all(c is None or (isinstance(c, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T00:00:00", c)) for c in column):
                 cells[i] = [c[:10] if c else None for c in column]
         self.id = id
-        self.description = " ".join(str(description or "").split())
+        self.description = _line(description or "", 400)
         self.columns = tuple(Column(n, _column_type(cells[i]), str(units[n]) if units.get(n) else None)
                              for i, n in enumerate(names))
         self.sample = max(0, int(sample))
         self.source = id if source is None else str(source)
         self._cells: tuple[tuple[Any, ...], ...] = tuple(tuple(c) for c in cells)
         self._numbers: dict[int, tuple[Optional[Decimal], ...]] = {}
+        self._rows_by_value: dict[int, dict[Any, list[int]]] = {}
+        self._spellings: dict[int, dict[str, list[str]]] = {}
         self._length = len(raw)
 
     def __len__(self) -> int:
@@ -245,6 +258,26 @@ class Data:
         if column not in self._numbers:
             self._numbers[column] = tuple(to_number(c) for c in self._cells[column])
         return self._numbers[column]
+
+    def rows_by_value(self, column: int) -> dict[Any, list[int]]:
+        """Row numbers by value: exact numbers in a number column, otherwise the value's text."""
+        if column not in self._rows_by_value:
+            found: dict[Any, list[int]] = {}
+            number = self.columns[column].type == "number"
+            for i, cell in enumerate(self.numbers(column) if number else self._cells[column]):
+                found.setdefault(cell if number or cell is None else str(cell), []).append(i)
+            self._rows_by_value[column] = found
+        return self._rows_by_value[column]
+
+    def values_like(self, column: int, text: str) -> list[str]:
+        """The column's values that differ from ``text`` only in case or outer spaces."""
+        if column not in self._spellings:
+            found: dict[str, list[str]] = {}
+            for value in self.rows_by_value(column):
+                if isinstance(value, str):
+                    found.setdefault(same_text(value), []).append(value)
+            self._spellings[column] = found
+        return self._spellings[column].get(same_text(text), [])
 
     # ------------------------------------------------------------- for the model
     def summary(self) -> str:
@@ -288,10 +321,10 @@ class Data:
         return lines
 
 
-def _line(value: Any) -> str:
+def _line(value: Any, limit: int = _CELL_CHARS) -> str:
     """Text on one line: a cell can't add lines (or a fence) to the prompt."""
     text = " ".join(str(value).replace("```", "'''").split())
-    return text if len(text) <= _CELL_CHARS else text[: _CELL_CHARS - 1] + "…"
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _csv(value: Any) -> str:

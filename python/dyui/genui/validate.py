@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from .._jsonsafe import MAX_DEPTH, finite, has_nonfinite, too_deep
 from ..ui.base import Component, format_errors, invalid_node, validate_component
-from ..ui.types import is_safe_url, to_json_text
+from ..ui.types import PyOnly, is_safe_url, to_json_text
 from .partial_json import JSONObject, PartialStr
 from .refs import RefError, holds_back, preview
 
@@ -247,7 +247,7 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str, data: Optional["Dat
     props: dict[str, Any] = {}
     children: Optional[list[dict[str, Any]]] = None
     for key, value in clean.items():
-        if key not in fields:
+        if key not in fields or any(isinstance(m, PyOnly) for m in fields[key].metadata):
             continue
         if key == "children":
             children = _partial_children(value, node_id, catalog, data)

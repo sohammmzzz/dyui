@@ -13,6 +13,7 @@ back to a number the model typed.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -21,18 +22,21 @@ from typing import Annotated, Any, Callable, Iterator, Mapping, Optional, Sequen
 
 from pydantic import BeforeValidator, ValidationError, model_validator
 
-from ..data import Data, DataSets, RefError, plain_number, to_number
+from ..data import Data, DataSets, RefError, _line, plain_number, timestamp, to_number
 from ..ui.base import Component, Model, format_errors
 from ..ui.data import ChartKind
 from ..ui.types import TS, ChildList, JsonObject, lax_enum
 
 __all__ = ["RefError", "Grounded", "ground", "preview", "holds_back", "has_number", "REFERENCE_MODELS", "OPS"]
 
+log = logging.getLogger("dyui")
+
 MAX_SERIES = 8        # the palette has 8 colours; more would repeat them
 MAX_BARS = 200
 MAX_POINTS = 2_000
 MAX_TABLE_ROWS = 200
 MAX_JSON_ROWS = 50
+MAX_FILTER_VALUES = 500
 _MISSING = "(missing)"
 _JS_SAFE = 2**53 - 1
 
@@ -56,13 +60,21 @@ Names = Annotated[Optional[Union[str, list[str]]], BeforeValidator(_blank)]
 Limit = Annotated[Optional[int], BeforeValidator(_blank)]
 Where = Annotated[JsonObject, TS("object")]
 
+# Other names a model may use for a key. Two different values for one key are an error.
 _ALIASES = {
     "where": ("filter", "filters", "filter_by"), "op": ("agg", "aggregate", "aggregation", "operation", "func"),
-    "by": ("group_by", "groupBy", "color_by", "split_by"), "sort": ("sort_by", "order_by", "orderBy"), "limit": ("top",),
-    "data": ("dataset",),
+    "by": ("group_by", "groupBy", "color_by", "split_by"), "sort": ("sort_by", "order_by", "orderBy"),
+    "data": ("dataset",), "kind": ("type", "chart", "chart_type"), "x": ("x_axis", "xAxis"), "y": ("y_axis", "yAxis"),
+    "value": ("column", "field"), "caption": ("title",), "label": ("title",),
 }
-# Keys that would change the numbers if DyUI knew them. Ignoring one would draw something else.
-_UNSUPPORTED = ("having", "join", "exclude", "formula", "expr", "expression", "calculate", "transform")
+# Typed values and looks: they can't change which numbers are drawn, so they're ignored.
+_IGNORED = frozenset((
+    "ui", "id", "series", "labels", "values", "rows", "headers", "unit", "units", "delta", "trend", "source", "currency", "format",
+    "precision", "decimals", "title", "subtitle", "label", "name", "caption", "description", "note", "text", "help", "icon", "emoji",
+    "color", "colors", "palette", "theme", "style", "width", "height", "size", "orientation", "horizontal", "position", "align",
+    "legend", "tooltip", "grid", "smooth", "curve", "animate", "animated", "interactive", "sortable", "badge", "variant", "level",
+    "x_label", "y_label", "xlabel", "ylabel", "xLabel", "yLabel", "x_title", "y_title", "x_axis", "y_axis", "xAxis", "yAxis",
+    "show_legend", "showLegend", "show_values", "showValues", "show_labels", "showLabels", "stacked"))
 
 
 class _Reference(Model):
@@ -77,15 +89,44 @@ class _Reference(Model):
     def _lenient(cls, data: Any) -> Any:
         if not isinstance(data, dict):
             return data
-        data = dict(data)
-        for name, others in _ALIASES.items():
-            for other in others:
-                if name in cls.model_fields and name not in data and data.get(other) is not None:
-                    data[name] = data[other]
-        for key in _UNSUPPORTED:
-            if data.get(key):
-                raise ValueError(f'"{key}" isn\'t supported; register data that already has the result')
+        data = _settle(data, cls)
+        if data.get("top") is not None and "limit" in cls.model_fields:
+            if data.get("limit") not in (None, data["top"]):
+                raise ValueError('"top" and "limit" disagree; use one')
+            data["limit"] = data.pop("top")
+            if not data.get("sort"):
+                data["sort"] = "desc"  # the top ones are the largest
+        unknown = next((k for k, v in data.items() if k not in cls.model_fields and k not in _IGNORED
+                        and not str(k).startswith("__") and v not in (None, "", False, [], {})), None)
+        if unknown is not None:  # it may have been meant to change the numbers, so don't draw without it
+            raise ValueError(f'"{_line(unknown)}" isn\'t something {cls.__name__[:-3].lower()} understands here; '
+                             'to pick rows use "where", and register calculated values as columns')
         return data
+
+
+def _settle(data: dict[str, Any], cls: type[Model]) -> dict[str, Any]:
+    """``data`` with the aliases of ``cls``'s fields renamed."""
+    data = {k: v for k, v in data.items()}
+    for name, others in _ALIASES.items():
+        if name not in cls.model_fields:
+            continue
+        for other in others:
+            if other in cls.model_fields:
+                continue
+            value = data.get(other)
+            if value in (None, "", {}, []) or (name in ("kind", "x", "y", "value", "label", "caption") and not _is_name(value)):
+                continue
+            if data.get(name) in (None, "", {}, []):
+                data[name] = data.pop(other)
+            elif name in ("where", "op", "by", "sort", "data") and data[name] != value:
+                raise ValueError(f'"{name}" and "{other}" disagree; use one')
+            else:
+                data.pop(other)
+    return data
+
+
+def _is_name(value: Any) -> bool:
+    return isinstance(value, str) or (isinstance(value, list) and bool(value) and all(isinstance(v, str) for v in value))
 
 
 class ChartRef(_Reference):
@@ -145,7 +186,16 @@ REFERENCE_MODELS: dict[str, type[Model]] = {
 
 # ------------------------------------------------------------------ numbers the model typed
 # A digit that isn't part of a name: "42", "$9", "about 40%", "2026-01-03"; not "Q1" or "GPT-5".
-_FREE_NUMBER = re.compile(r"(?<![A-Za-z0-9])(?<![A-Za-z][-_.])\d")
+_FREE_NUMBER = re.compile(r"""
+      (?<![A-Za-z0-9])(?<![A-Za-z][-_.])\d                                       # on its own
+    | \d{3}                                                                     # too long to be part of a name
+    | (?:\b(?:rs|inr|usd|eur|gbp|aud|cad|jpy|cny|chf|sgd|aed)\.?)\s*\d           # after a currency
+    | \b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|lakhs?|crores?)\b
+""", re.X | re.I)
+
+
+def _in_text(text: str) -> bool:
+    return bool(_FREE_NUMBER.search(text)) or any(c.isnumeric() and not c.isdecimal() for c in text)  # "½", "④", "万"
 
 
 def has_number(value: Any) -> bool:
@@ -158,10 +208,11 @@ def has_number(value: Any) -> bool:
         if isinstance(item, (int, float)):
             return True
         if isinstance(item, str):
-            if _FREE_NUMBER.search(item):
+            if _in_text(item):
                 return True
         elif isinstance(item, Mapping):
             stack.extend(item.values())
+            stack.extend(str(k) for k in item)
         elif isinstance(item, (list, tuple)):
             stack.extend(item)
     return False
@@ -169,8 +220,8 @@ def has_number(value: Any) -> bool:
 
 #: Where each built-in holds numbers. Titles, labels and captions are text and aren't checked.
 _VALUE_PROPS: dict[str, tuple[str, ...]] = {
-    "chart": ("series", "data", "values", "labels"), "table": ("rows", "data"),
-    "stat": ("value", "delta"), "stats": ("items",), "keyvalue": ("items", "data"),
+    "chart": ("series", "data", "values", "labels"), "table": ("rows", "data", "columns", "headers"),
+    "stat": ("value", "delta", "unit", "help"), "stats": ("items",), "keyvalue": ("items", "data"),
     "progress": ("value", "max"), "json": ("data",),
 }
 
@@ -200,7 +251,7 @@ def _match(name: str, options: Sequence[str]) -> Optional[int]:
 
 
 def _listed(names: Sequence[Any], limit: int = 12) -> str:
-    names = [str(n) if len(str(n)) <= 40 else str(n)[:39] + "…" for n in names]
+    names = [_line(n, 40) for n in names]
     return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
@@ -227,9 +278,15 @@ def _column(data: Data, name: str, path: str) -> int:
 def _names(value: Union[str, list[str], None]) -> list[str]:
     if value is None:
         return []
-    if isinstance(value, str):
-        return [v.strip() for v in value.split(",") if v.strip()] if "," in value else [value]
-    return [v for v in value if v]
+    return [value] if isinstance(value, str) else [v for v in value if v]
+
+
+def _columns(data: Data, value: Union[str, list[str], None], path: str) -> list[int]:
+    """The columns a prop names: one name, a list, or several in one string."""
+    names = _names(value)
+    if len(names) == 1 and "," in names[0] and _match(names[0], [c.name for c in data.columns]) is None:
+        names = [n.strip() for n in names[0].split(",") if n.strip()]
+    return list(dict.fromkeys(_column(data, n, path) for n in names))
 
 
 # ------------------------------------------------------------------ dates
@@ -257,7 +314,7 @@ def _period(cell: Any, per: str) -> tuple[Any, str]:
         return (year, month), f"{_MONTHS[month - 1]} {year}"
     day = _day(cell)
     if day is None:
-        raise RefError(f"{cell!r} has no day, so it can't be grouped per {per}", "per")
+        raise RefError(f"some dates have no day, so they can't be grouped per {per}", "per")
     if per == "week":
         day -= timedelta(days=day.weekday())
         return (day.isoformat(),), f"Week of {day.isoformat()}"
@@ -281,26 +338,27 @@ def _values_hint(data: Data, column: int) -> str:
 def _equals(data: Data, column: int, wanted: Any) -> set[int]:
     """Rows whose cell equals ``wanted``. A value that no row has is an error, not zero rows:
     a misspelled filter would otherwise draw a believable, wrong 0."""
-    cells, name = data.cells(column), data.columns[column]
+    name, rows = data.columns[column], data.rows_by_value(column)
+    hits: list[int] = []
     if wanted is None:
-        hits = {i for i, c in enumerate(cells) if c is None}
+        hits = rows.get(None, [])
     elif name.type == "number":
         number = to_number(wanted)
-        hits = {i for i, c in enumerate(data.numbers(column)) if c is not None and c == number} if number is not None else set()
+        hits = rows.get(number, []) if number is not None else []
     elif name.type == "boolean":
-        want = {"true": True, "yes": True, "false": False, "no": False}.get(str(wanted).strip().lower())
-        hits = {i for i, c in enumerate(cells) if c is want} if want is not None else set()
-    else:
+        want = {"true": "True", "yes": "True", "false": "False", "no": "False"}.get(str(wanted).strip().lower())
+        hits = rows.get(want, []) if want is not None else []
+    elif not isinstance(wanted, (list, Mapping)):
         text = str(wanted).strip()
-        hits = {i for i, c in enumerate(cells) if c is not None and str(c) == text}
-        if not hits and name.type == "date":  # "2026-03" means all of March
-            hits = {i for i, c in enumerate(cells) if c is not None and re.fullmatch(r"\d{4}(-\d{2}){0,2}", text) and c.startswith(text)}
+        hits = rows.get(str(wanted), []) or rows.get(text, [])
+        if not hits and name.type == "date" and re.fullmatch(r"\d{4}(-\d{2}){0,2}", text):  # "2026-03" means all of March
+            hits = [i for c, found in rows.items() if c is not None and c.startswith(text) for i in found]
         if not hits:
-            close = {str(c) for c in cells if c is not None and str(c).strip().casefold() == text.casefold()}
-            hits = {i for i, c in enumerate(cells) if str(c) in close} if len(close) == 1 else set()
+            close = data.values_like(column, text)
+            hits = rows[close[0]] if len(close) == 1 else []
     if not hits:
-        raise RefError(f"no row of {data.id} has {name.name} = {wanted!r}{_values_hint(data, column)}", f"where.{name.name}")
-    return hits
+        raise RefError(f"no row of {data.id} has {name.name} = {_line(repr(wanted))}{_values_hint(data, column)}", f"where.{name.name}")
+    return set(hits)
 
 
 def _in_range(data: Data, column: int, op: str, bound: Any) -> set[int]:
@@ -310,14 +368,14 @@ def _in_range(data: Data, column: int, op: str, bound: Any) -> set[int]:
     if info.type == "number":
         number = to_number(bound)
         if number is None:
-            raise RefError(f"{info.name} is a number, so it can't be compared with {bound!r}", path)
+            raise RefError(f"{info.name} is a number, so it can't be compared with {_line(repr(bound))}", path)
         return {i for i, c in enumerate(data.numbers(column)) if c is not None and compare(c, number)}
     if info.type == "date":
-        text = str(bound).strip()
+        text = timestamp(str(bound).strip())
         if not re.fullmatch(r"\d{4}(-\d{2}(-\d{2}([T ].+)?)?)?", text):
             raise RefError(f"{info.name} holds dates; compare it with one like 2026-03-31", path)
         # Cut the cell to the bound's precision, so that <= "2026-03" includes all of March.
-        return {i for i, c in enumerate(data.cells(column)) if c is not None and compare(c[: len(text)], text)}
+        return {i for i, c in enumerate(data.cells(column)) if c is not None and compare(timestamp(c)[: len(text)], text)}
     raise RefError(f"{info.name} is {info.type}, so {op} doesn't apply; use a value or a list of values", path)
 
 
@@ -326,6 +384,8 @@ def _filter(data: Data, where: Optional[Mapping[str, Any]]) -> tuple[list[int], 
     rows: Optional[set[int]] = None
     words: list[str] = []
     for name, condition in (where or {}).items():
+        if isinstance(condition, list) and len(condition) > MAX_FILTER_VALUES:
+            raise RefError(f"a filter takes at most {MAX_FILTER_VALUES} values", "where")
         column = _column(data, str(name), "where")
         label = data.columns[column].name
         if isinstance(condition, Mapping):
@@ -339,10 +399,10 @@ def _filter(data: Data, where: Optional[Mapping[str, Any]]) -> tuple[list[int], 
                     hits -= _equals(data, column, bound)
                 elif op in _COMPARE:
                     hits &= _in_range(data, column, op, bound)
-                elif op == "in" and isinstance(bound, list) and bound:
+                elif op == "in" and isinstance(bound, list) and 0 < len(bound) <= MAX_FILTER_VALUES:
                     hits &= set().union(*(_equals(data, column, b) for b in bound))
                 else:
-                    raise RefError(f"{op!r} isn't a filter; use =, !=, >, >=, <, <= or a list of values", f"where.{label}")
+                    raise RefError(f"{_line(repr(op))} isn't a filter; use =, !=, >, >=, <, <= or a list of values", f"where.{label}")
                 words.append(f"{label} {'=' if op in ('==', 'in') else op} {_listed(bound if isinstance(bound, list) else [bound])}")
         else:
             options = condition if isinstance(condition, list) else [condition]
@@ -375,7 +435,8 @@ def _compute(data: Data, column: int, op: str, rows: Sequence[int]) -> Any:
     if op == "count":
         return sum(1 for r in rows if cells[r] is not None)
     if op == "distinct":
-        return len({cells[r] if to_number(cells[r]) is None else to_number(cells[r]) for r in rows if cells[r] is not None})
+        values = data.numbers(column) if data.columns[column].type == "number" else [None if c is None else str(c) for c in cells]
+        return len({values[r] for r in rows if values[r] is not None})
     if data.columns[column].type == "date":
         dates = [cells[r] for r in rows if cells[r] is not None]
         return (min(dates) if op == "min" else max(dates)) if dates else None
@@ -435,6 +496,12 @@ def _display(name: str, names: Sequence[str]) -> str:
     return name if sum(1 for n in names if n.replace("_", " ").strip() == nice) > 1 else nice
 
 
+def _heading(name: str, names: Sequence[str], op: Optional[str]) -> str:
+    """The name over computed values; a count of ``revenue`` isn't revenue."""
+    shown = _display(name, names)
+    return f"{shown} ({_OP_NAMES[op]})" if op in ("count", "distinct") else shown
+
+
 # ------------------------------------------------------------------ building props
 @dataclass
 class Grounded:
@@ -480,7 +547,8 @@ def _labels(data: Data, column: int, rows: Sequence[int], per: Optional[str]) ->
     if info.type == "number":
         numbers = data.numbers(column)
         return [numbers[r] for r in rows], {numbers[r]: _MISSING if cells[r] is None else str(_cell(cells[r])) for r in reversed(rows)}
-    return [cells[r] for r in rows], {cells[r]: _word(cells[r]) for r in rows}
+    keys = [None if cells[r] is None else _word(cells[r]) for r in rows]
+    return keys, {k: _MISSING if k is None else k for k in keys}
 
 
 def _word(cell: Any) -> str:
@@ -525,7 +593,7 @@ def _chart(ref: ChartRef, data: Data) -> dict[str, Any]:
         ys = []
     if not ys and op != "count":
         raise RefError('"y" is missing: the column with the values', "y")
-    columns = list(dict.fromkeys(_column(data, y, "y") for y in ys))
+    columns = _columns(data, ys, "y")
     by = _column(data, ref.by, "by") if ref.by else None
     if by == x:
         by = None
@@ -537,7 +605,7 @@ def _chart(ref: ChartRef, data: Data) -> dict[str, Any]:
     pie = ref.kind in ("pie", "donut")
     if pie and (by is not None or len(columns) > 1):
         raise RefError("a pie shows one set of values; use a bar chart to compare several", "by" if by is not None else "y")
-    if pie and op in ("avg", "min", "max", "median"):
+    if pie and op in ("avg", "min", "max", "median", "distinct"):
         raise RefError(f"a pie shows parts of a whole, so {op} doesn't fit; use sum or count, or a bar chart", "op")
     for c in columns:
         _check_op(data, c, op, "y")
@@ -566,7 +634,7 @@ def _chart(ref: ChartRef, data: Data) -> dict[str, Any]:
     lines: list[tuple[str, list[Any]]] = []
     for column in columns or [None]:
         for split in splits:
-            title = split_labels[split] if by is not None else _display(names[column], names) if column is not None else "count"
+            title = split_labels[split] if by is not None else _heading(names[column], names, op) if column is not None else "count"
             lines.append((title, [value(column, k, split) for k in order]))
     if all(v is None for _, values in lines for v in values):
         raise RefError(f"every value of {_listed([names[c] for c in columns])} is missing here", "y")
@@ -578,7 +646,7 @@ def _chart(ref: ChartRef, data: Data) -> dict[str, Any]:
     rest: list[int] = []
     if limit is not None and limit < total:
         index, rest = index[:limit], index[limit:]
-        note.extra.append(f"{limit} of {total} shown")
+        note.extra.append(f"{'' if ref.sort else 'first '}{limit} of {total} shown")
     cap = MAX_BARS if ref.kind == "bar" or pie else MAX_POINTS
     if len(index) > cap:
         raise RefError(f"{names[x]} has {len(index):,} values and this chart holds {cap}; add a limit, a filter"
@@ -595,7 +663,7 @@ def _chart(ref: ChartRef, data: Data) -> dict[str, Any]:
                 raise RefError("a pie can't show negative values; use a bar chart", "kind")
             shown.append("Other")
             slices.append(_num(sum(other, Decimal(0))))
-            note.extra[-1] = f"{limit} of {total} shown, the rest as Other"
+            note.extra[-1] += ", the rest as Other"
         if not any(slices):
             raise RefError("every value is zero or missing, so a pie has nothing to show", "y")
     note.what = _described(data, columns, op, [names[x] if not ref.per else f"{ref.per}"] + ([names[by]] if by is not None else []))
@@ -631,7 +699,8 @@ def _tell_apart(data: Data, rows: Sequence[int], keys: Sequence[Any], x: int, by
     for k in keys:
         counts[k] = counts.get(k, 0) + 1
     example = next(k for k, n in counts.items() if n > 1)
-    raise RefError(f'{counts[example]} rows have {data.columns[x].name} = {labels[example]}; say how to combine them '
+    same = f" = {_line(labels[example], 40)}" if data.sample else " in common"
+    raise RefError(f'{counts[example]} rows have {data.columns[x].name}{same}; say how to combine them '
                    f'with "op" ({", ".join(OPS[:6])}), or split them with "by"', "op")
 
 
@@ -644,16 +713,16 @@ def _sorted_points(sort: str, data: Data, x: int, columns: Sequence[int], lines:
     elif name.lower() in ("asc", "ascending"):
         name, down = "y", False
     target = _match(name, names)
-    if name.lower() == "x" or (target is not None and target == x):
+    if target == x or (target is None and name.lower() == "x"):
         return index[::-1] if down else index
-    if name.lower() in ("y", "value", "values", "count") or target in columns:
+    if target in columns or (target is None and name.lower() in ("y", "value", "values", "count")):
         picked = [lines[list(columns).index(target)]] if target in columns and len(columns) > 1 else lines
         totals = [[values[i] for _, values in picked if values[i] is not None] for i in index]
         known = [i for i, t in zip(index, totals) if t]
         size = {i: sum((Decimal(v) for v in t), Decimal(0)) for i, t in zip(index, totals) if t}
         known.sort(key=lambda i: size[i], reverse=down)
         return known + [i for i in index if i not in size]
-    raise RefError(f"can't sort by {name!r}; sort by x or y, with - in front for largest first", "sort")
+    raise RefError(f"can't sort by {_line(name)!r}; sort by x or y, with - in front for largest first", "sort")
 
 
 def _scatter(ref: ChartRef, data: Data, rows: list[int], x: int, columns: list[int], by: Optional[int], note: _Note) -> dict[str, Any]:
@@ -696,12 +765,13 @@ def _table(ref: TableRef, data: Data) -> dict[str, Any]:
     rows, filters = _filter(data, ref.where)
     names = [c.name for c in data.columns]
     wanted = [n for n in _names(ref.columns) if not (n == "*" or (ref.op == "count" and n.lower() == "count" and _match(n, names) is None))]
-    picked = list(dict.fromkeys(_column(data, n, "columns") for n in wanted))
-    by = list(dict.fromkeys(_column(data, n, "by") for n in _names(ref.by)))
+    picked = _columns(data, wanted, "columns")
+    by = _columns(data, ref.by, "by")
     note = _Note(data, extra=filters)
     header: list[str]
     body: list[list[Any]]
     sort_columns: list[Optional[int]]
+    order_by: list[list[Any]]  # what each row is sorted on: a month by its date, not its name
     if ref.op is None:
         if by or ref.per:
             raise RefError('grouping needs "op": how to combine the rows of each group', "op")
@@ -710,10 +780,14 @@ def _table(ref: TableRef, data: Data) -> dict[str, Any]:
         body = [[data.numbers(c)[r] if isinstance(data.cells(c)[r], (int, Decimal)) and data.columns[c].type == "number"
                  else data.cells(c)[r] for c in picked] for r in rows]
         sort_columns = list(picked)
+        order_by = body
         note.what = "" if len(picked) == len(names) else _listed([names[c] for c in picked], 6)
     else:
         if not by:  # columns that aren't numbers are what to group by
             by = [c for c in picked if data.columns[c].type != "number"]
+            codes = [c for c in picked if c not in by and _CODE_NAME.search(names[c])]
+            if len(by) + len(codes) < len(picked):  # a year or an id next to a value is a group too
+                by = [c for c in picked if c in by or c in codes]
         values = [c for c in picked if c not in by]
         if not values and ref.op != "count":
             raise RefError(f'"columns" needs a column to {ref.op}', "columns")
@@ -730,41 +804,44 @@ def _table(ref: TableRef, data: Data) -> dict[str, Any]:
         groups: dict[tuple[Any, ...], list[int]] = {}
         for n, r in enumerate(rows):
             groups.setdefault(tuple(k[n] for k in group_keys), []).append(r)
-        orders = [{k: i for i, k in enumerate(_ordered(data, c, keys, ref.per))} for c, keys in zip(by, group_keys)]
+        orders = [{k: i for i, k in enumerate(_ordered(data, c, keys, ref.per if data.columns[c].type == "date" else None))} for c, keys in zip(by, group_keys)]
         ordered = sorted(groups, key=lambda key: tuple(o[k] for o, k in zip(orders, key)))
-        header = [_display(names[c], names) for c in by] + ([_display(names[c], names) for c in values] or ["count"])
+        header = [_display(names[c], names) for c in by] + ([_heading(names[c], names, ref.op) for c in values] or ["count"])
         body = [[labels[k] for labels, k in zip(group_labels, key)]
                 + ([_compute(data, c, ref.op, groups[key]) for c in values] or [len(groups[key])]) for key in ordered]
         sort_columns = [*by, *(values or [None])]
+        order_by = [[*(None if k is None else o[k] for o, k in zip(orders, key)), *row[len(by):]] for key, row in zip(ordered, body)]
         note.what = _described(data, values, ref.op, [names[c] if data.columns[c].type != "date" or not ref.per else ref.per for c in by])
         note.extra.extend(_skipped(data, values, rows))
     if ref.sort:
-        body = _sorted_rows(ref.sort, data, header, sort_columns, body)
+        body = _sorted_rows(ref.sort, data, sort_columns, body, order_by)
     total, limit = len(body), _limit(ref.limit)
     shown = min(total, limit or MAX_TABLE_ROWS, MAX_TABLE_ROWS)
     if shown < total:
-        note.extra.append(f"{shown} of {total:,} rows shown")
+        note.extra.append(f"{'' if ref.sort else 'first '}{shown} of {total:,} rows shown")
     units = [data.columns[c].unit if c is not None and ref.op not in ("count", "distinct") else None for c in sort_columns]
     header = [f"{h} ({u})" if u else h for h, u in zip(header, units)]
     return {"columns": header, "rows": [[_cell(v) for v in row] for row in body[:shown]], "caption": ref.caption, "source": note.text()}
 
 
-def _sorted_rows(sort: str, data: Data, header: Sequence[str], columns: Sequence[Optional[int]], body: list[list[Any]]) -> list[list[Any]]:
+def _sorted_rows(sort: str, data: Data, columns: Sequence[Optional[int]], body: list[list[Any]], order_by: list[list[Any]]) -> list[list[Any]]:
     name, down = _direction(sort)
-    if name.lower() in ("desc", "descending", "asc", "ascending"):
-        name, down = header[-1], name.lower().startswith("desc")
     names = [data.columns[c].name if c is not None else "count" for c in columns]
     at = _match(name, names)
+    if at is None and name.lower() in ("desc", "descending", "asc", "ascending"):  # of the last column with values
+        down = name.lower().startswith("desc")
+        at = next((i for i in reversed(range(len(columns))) if columns[i] is None or data.columns[columns[i]].type == "number"), None)  # type: ignore[index]
     if at is None:
-        raise RefError(f"can't sort by {name!r}; the table has {_listed(names)}", "sort")
+        raise RefError(f"can't sort by {_line(name)!r}; the table has {_listed(names)}", "sort")
 
     def key(value: Any) -> Any:
         number = to_number(value)
         return (0, number, "") if number is not None else (1, Decimal(0), str(value).casefold())
 
-    known = [r for r in body if r[at] is not None]
-    known.sort(key=lambda r: key(r[at]), reverse=down)
-    return known + [r for r in body if r[at] is None]
+    rows = list(range(len(body)))
+    known = [r for r in rows if order_by[r][at] is not None]
+    known.sort(key=lambda r: key(order_by[r][at]), reverse=down)
+    return [body[r] for r in known + [r for r in rows if order_by[r][at] is None]]
 
 
 def _headline(data: Data, name: Optional[str], op: Optional[str], where: Optional[Mapping[str, Any]], path: str) -> tuple[Any, Optional[int], list[int], list[str]]:
@@ -800,6 +877,8 @@ def _stat(ref: StatRef, data: Data) -> dict[str, Any]:
     if column is not None and ref.op:
         note.extra.extend(_skipped(data, [column], rows))
     props: dict[str, Any] = {"label": ref.label, "value": text, "unit": after, "help": ref.help, "source": note.text()}
+    if ref.help and has_number(ref.help):
+        del props["help"]  # a figure the model typed
     if ref.vs:
         before, _, _, _ = _headline(data, ref.value, ref.op, {**(ref.where or {}), **ref.vs}, "value")
         if not isinstance(value, (Decimal, int)) or not isinstance(before, (Decimal, int)):
@@ -820,7 +899,7 @@ def _stat(ref: StatRef, data: Data) -> dict[str, Any]:
 def _keyvalue(ref: KeyValueRef, data: Data) -> dict[str, Any]:
     rows, filters = _filter(data, ref.where)
     names = [c.name for c in data.columns]
-    picked = list(dict.fromkeys(_column(data, n, "columns") for n in _names(ref.columns))) or list(range(len(names)))
+    picked = _columns(data, ref.columns, "columns") or list(range(len(names)))
     if ref.op is None and len(rows) != 1:
         raise RefError(f'{len(rows):,} rows match and keyvalue shows one; pick it with "where", or use a table', "where")
     items = []
@@ -836,9 +915,12 @@ def _keyvalue(ref: KeyValueRef, data: Data) -> dict[str, Any]:
         if unit and isinstance(value, (Decimal, int)) and not isinstance(value, bool):
             text, after = _written(value, unit)
             value = text + (after if after == "%" else f" {after}" if after else "")
-        items.append({"key": _display(names[c], names), "value": _cell(value)})
+        items.append({"key": _heading(names[c], names, ref.op), "value": _cell(value)})
     note = _Note(data, f"{_OP_NAMES[ref.op]} of each" if ref.op else "", filters)
     return {"items": items, "source": note.text()}
+
+
+_PERCENT_NAME = re.compile(r"percent|pct|%", re.I)
 
 
 def _progress(ref: ProgressRef, data: Data) -> dict[str, Any]:
@@ -855,8 +937,8 @@ def _progress(ref: ProgressRef, data: Data) -> dict[str, Any]:
             raise RefError("the goal must be a number above zero", "max")
         props["max"] = _num(top)
         what += [top_column] if top_column is not None else []
-    elif not 0 <= value <= 100:
-        raise RefError('progress is out of 100 unless "max" names the column with the goal', "max")
+    elif column is None or ref.op in ("count", "distinct") or not (data.columns[column].unit == "%" or _PERCENT_NAME.search(data.columns[column].name)) or not 0 <= value <= 100:
+        raise RefError('"max" is missing: the column with the goal. Only a percentage can do without', "max")
     props["source"] = _Note(data, _described(data, what, ref.op, []), filters).text()
     return props
 
@@ -881,9 +963,10 @@ _BUILDERS: dict[str, Callable[[Any, Data], dict[str, Any]]] = {
 
 # ------------------------------------------------------------------ entry points
 def _is_reference(name: str, payload: Mapping[str, Any], datasets: DataSets) -> bool:
-    data = payload.get("data", payload.get("dataset"))
+    data = payload.get("data") or payload.get("dataset")
     if isinstance(data, str) and data.strip():
-        return True
+        # with the switch off, any other text is the model's own value, as it always was
+        return datasets.strict or _match(data.strip(), list(datasets)) is not None
     if name == "stats":
         items = payload.get("items")
         return isinstance(items, list) and any(isinstance(i, Mapping) and _is_reference("stat", i, datasets) for i in items)
@@ -895,14 +978,14 @@ def _resolve(name: str, payload: Mapping[str, Any], datasets: DataSets) -> Groun
     if name == "stats":
         return _resolve_stats(payload, datasets)
     given = dict(payload)
-    if not isinstance(given.get("data", given.get("dataset")), str) and len(datasets) == 1:
+    if not isinstance(given.get("data") or given.get("dataset"), str) and len(datasets) == 1:
         given["data"] = next(iter(datasets))
     model = REFERENCE_MODELS[name]
     try:
         ref = model.model_validate(given)
     except ValidationError as exc:
         errors = exc.errors(include_url=False)
-        raise RefError(format_errors(exc).replace("Value error, ", ""),
+        raise RefError(_first_error(exc),
                        ".".join(str(p) for p in errors[0].get("loc", ())) if errors else "") from None
     data = _find(datasets, ref.data.strip())  # type: ignore[attr-defined]
     props = {k: v for k, v in _BUILDERS[name](ref, data).items() if v is not None}
@@ -915,13 +998,17 @@ def _resolve_stats(payload: Mapping[str, Any], datasets: DataSets) -> Grounded:
     items = payload.get("items")
     if not isinstance(items, list) or not items:
         raise RefError('"items" must be a list of stats', "items")
-    shared = {k: payload[k] for k in ("data", "where", "op") if payload.get(k) is not None}
+    try:
+        shared = _settle({k: v for k, v in payload.items() if k not in ("ui", "items", "title", "label")}, _Reference)
+    except ValueError as exc:
+        raise RefError(str(exc), "where") from None
+    shared = {k: v for k, v in shared.items() if k in _Reference.model_fields or k not in _IGNORED}
     props, refs, sources = [], [], []
     for i, item in enumerate(items):
         if not isinstance(item, Mapping):
             raise RefError("every item must be an object", f"items.{i}")
-        item = {**shared, **item}
         try:
+            item = _with_shared(shared, item)
             one = ground_builtin("stat", item, datasets)
         except RefError as exc:
             raise RefError(f"stat {i + 1}: {exc}", f"items.{i}.{exc.path}".rstrip(".")) from None
@@ -931,6 +1018,23 @@ def _resolve_stats(payload: Mapping[str, Any], datasets: DataSets) -> Grounded:
         props.append(one.props)
         refs.append({k: v for k, v in (one.ref or {"ui": "stat", **one.props}).items() if k != "ui"})
     return Grounded({"items": props, "source": _joined(sources)}, {"ui": "stats", "items": refs})
+
+
+def _with_shared(shared: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    """One stat with what the row says for all of them. Filters add up; the stat's own wins on a column."""
+    try:
+        own = _settle(dict(item), StatRef)
+        both = [StatRef.model_validate({"data": "-", "label": "-", "where": w}).where or {} for w in (shared.get("where"), own.get("where"))]
+    except ValueError as exc:
+        raise RefError(_first_error(exc), "where") from None
+    merged = {**shared, **{k: v for k, v in own.items() if v is not None}}
+    if both[0] or both[1]:
+        merged["where"] = {**both[0], **both[1]}
+    return merged
+
+
+def _first_error(exc: ValueError) -> str:
+    return format_errors(exc).replace("Value error, ", "") if isinstance(exc, ValidationError) else str(exc)
 
 
 def _joined(sources: Sequence[str]) -> Optional[str]:
@@ -968,7 +1072,12 @@ def _ground_custom(cls: type[Component], payload: Mapping[str, Any], datasets: D
     fields = cls.model_fields
     if info.numbers == "model":
         return Grounded(dict(payload))
-    if isinstance(payload.get("data"), str) and "data" not in fields and "where" not in fields and len(datasets):
+    if not info.custom and info.render_as in REFERENCE_MODELS:  # class SalesChart(ui.Chart)
+        out = ground_builtin(info.render_as, payload, datasets)
+        return Grounded(out.props, {**out.ref, "ui": info.name} if out.ref else None)
+    children = {n for name, f in fields.items() if _holds_children(f) for n in (name, f.alias)}
+    known = isinstance(payload.get("data"), str) and "data" not in fields and "where" not in fields
+    if known and (datasets.strict or _match(payload["data"].strip(), list(datasets)) is not None):
         data = _find(datasets, payload["data"].strip())
         where = JsonRef.model_validate({"data": data.id, "where": payload.get("where") or payload.get("filter")}).where
         rows, _ = _filter(data, where)
@@ -983,16 +1092,19 @@ def _ground_custom(cls: type[Component], payload: Mapping[str, Any], datasets: D
                 filled[prop] = _cell(data.cells(column)[rows[0]])
         if not filled:
             raise RefError(f"no column of {data.id} is called like a prop of {info.name} ({_listed(list(fields))})", "data")
+        for key in rest:
+            if _match(str(key), names) is not None and key not in fields:
+                raise RefError(f'to pick the row, put {_line(key)} in "where"', str(key))
         typed = {k: v for k, v in rest.items() if k in fields and k not in filled}
         if datasets.strict:
             for key, value in typed.items():
-                if not _holds_children(fields[key]) and has_number(value):
+                if key not in children and has_number(value):
                     raise RefError(_refusal(datasets), key)
         ref = {"ui": info.name, "data": data.id, **({"where": where} if where else {}), **typed}
         return Grounded({**typed, **filled}, ref)
     if datasets.strict:
         for key, value in payload.items():
-            if key in fields and not _holds_children(fields[key]) and has_number(value):
+            if key not in children and has_number(value):
                 raise RefError(_refusal(datasets), key)
     return Grounded(dict(payload))
 
@@ -1006,9 +1118,15 @@ def ground(cls: type[Component], payload: Mapping[str, Any], datasets: DataSets)
     if not datasets.active:
         return Grounded(dict(payload))
     info = cls.__dyui__
-    if info.builtin:
+    try:
+        if not info.builtin:
+            return _ground_custom(cls, payload, datasets)
         return ground_builtin(info.name, payload, datasets) if info.name in REFERENCE_MODELS else Grounded(dict(payload))
-    return _ground_custom(cls, payload, datasets)
+    except RefError:
+        raise
+    except (ArithmeticError, TypeError, ValueError, KeyError, IndexError, RecursionError):  # a bug here mustn't end the reply
+        log.exception("dyui: a reference to data couldn't be resolved")
+        raise RefError("this couldn't be worked out from the data") from None
 
 
 # ------------------------------------------------------------------ streaming

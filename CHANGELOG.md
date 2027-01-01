@@ -2,6 +2,25 @@
 
 All notable changes to DyUI are documented here. DyUI follows [Semantic Versioning](https://semver.org/).
 
+## 1.6.0 — 2027-01-01
+
+### Added
+
+- **Numbers that come from your data.** A model that types a chart's values can get them wrong, small models most of all, and the chart still looks right. Now you can register the rows with `chat.data.add("sales", rows)` (or `dyui.add_data(...)` inside a tool): the model writes where a number is, `{"ui":"chart","kind":"bar","data":"sales","x":"month","y":"revenue","op":"sum"}`, and Python checks the reference, does the maths and fills in the values. It works for `chart`, `table`, `stat`, `stats`, `keyvalue`, `progress`, `json` and custom components, in both UI modes, in the chat page and over the UI protocol. See [Numbers from your data](https://sohammmzzz.github.io/dyui/concepts/data/).
+- **A switch.** `App(numbers="python")` (recommended) always refuses numbers the model types. `"model"` lets the model type them. `"auto"`, the default, behaves like `"python"` once a conversation has data, and as before until then. `chat.numbers` changes it for one reply.
+- **Nothing is guessed.** A wrong dataset, column or operation, a filter that matches nothing, a key DyUI doesn't know or a reply that stops halfway draws the quiet "Couldn't display this component" chip with the reason. In `ui_mode="tools"` the reason goes back to the model, so it can correct itself.
+- A line under each such component says what it shows: `sales · sum of revenue by month`.
+- `numbers = "model"` on a custom component whose numbers aren't facts.
+- MCP server: `validate_ui` takes `data` and `numbers` and checks references against your rows, `get_component` shows each component's reference form, and `check_app` reports the app's setting.
+- The data analyst example uses it; `DYUI_NUMBERS=model` switches it off to compare.
+
+### Limits
+
+- The model still chooses the column, the operation and the filter, and can choose the wrong ones. Its sentences and titles are its own words and can state a wrong figure.
+- There are no formulas: a derived value, such as a profit, must be a column in the rows you register.
+
+Apps that register no data behave as they did in 1.5.0.
+
 ## 1.5.0 — 2026-12-30
 
 ### Added

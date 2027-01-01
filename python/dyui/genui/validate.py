@@ -229,7 +229,7 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str, data: Optional["Dat
     if cls is None:
         return None
     info = cls.__dyui__
-    if info.custom:
+    if info.custom or not info.render_as:  # a class without render() draws nothing either
         return {"id": node_id, "ui": "card", "props": {"__component__": name}, "children": [], "status": "streaming",
                 "origin": "model"}
     clean = _clean_partial(dict(obj))

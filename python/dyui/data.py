@@ -85,6 +85,8 @@ def _plain(value: Any) -> Any:
         return _plain(item())
     if type(value).__name__ in ("NAType", "NaTType"):
         return None
+    if not isinstance(value, (list, tuple, dict)):  # a pandas Period, a duration…
+        return str(value)
     try:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
     except (TypeError, ValueError):
@@ -134,9 +136,13 @@ def _column_type(cells: Iterable[Any]) -> str:
 
 def _tabular(rows: Any, columns: Optional[Sequence[str]]) -> tuple[list[str], list[Sequence[Any]]]:
     """Column names and raw rows of any shape :class:`Data` accepts."""
+    if type(rows).__name__ == "LazyFrame":
+        raise ValueError("that is a LazyFrame, which holds no rows yet; call .collect() on it first")
     if hasattr(rows, "to_dicts"):  # polars
         rows = rows.to_dicts()
     elif hasattr(rows, "to_dict") and hasattr(rows, "columns"):  # pandas
+        if any(name is not None for name in getattr(getattr(rows, "index", None), "names", ())):
+            rows = rows.reset_index()  # groupby("region") keeps the regions in the index
         if columns is None:
             columns = [str(c) for c in rows.columns]
         rows = [{str(k): v for k, v in r.items()} for r in rows.to_dict(orient="records")]
@@ -176,7 +182,8 @@ class Data:
     Args:
         id: The name the model uses (letters, digits, ``_`` and ``-``).
         rows: A list of dicts, a dict of columns, a pandas or polars DataFrame, or a list
-            of value lists together with ``columns``.
+            of value lists together with ``columns``. A DataFrame's named index becomes
+            a column too.
         description: What the rows are, in a few words. The model reads it.
         columns: The columns to keep, in order (or the names for value lists). Leave out
             any column this user shouldn't see: the model can show every one you register.
@@ -223,6 +230,8 @@ class Data:
         for i, column in enumerate(cells):  # a whole column of midnights is a column of days
             if column and all(c is None or (isinstance(c, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T00:00:00", c)) for c in column):
                 cells[i] = [c[:10] if c else None for c in column]
+            if all(c is None or (type(c) is float and c.is_integer() and abs(c) < 2**53) for c in column):
+                cells[i] = [None if c is None else int(c) for c in column]  # pandas turns a year column with a gap into 2024.0
         self.id = id
         self.description = _line(description or "", 400)
         self.columns = tuple(Column(n, _column_type(cells[i]), str(units[n]) if units.get(n) else None)

@@ -26,7 +26,7 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
         yield part
 ```
 
-`rows` is a list of dicts, a list of lists with `columns=[...]`, or a pandas or polars DataFrame. The model is told the id, the columns and the first rows, and writes a reference:
+`rows` is a list of dicts, a list of lists with `columns=[...]`, or a pandas or polars DataFrame (a named index, as after `groupby`, becomes a column). The model is told the id, the columns and the first rows, and writes a reference:
 
 ```json
 {"ui":"chart","kind":"bar","title":"Revenue by month","data":"sales","x":"month","y":"revenue","op":"sum"}
@@ -78,7 +78,7 @@ These work on each of them:
 - `op`: `sum`, `avg`, `min`, `max`, `median`, `count` or `distinct`.
 - `where`: `{"region":"EU"}`, `{"region":["EU","US"]}` or `{"revenue":{">=":50000}}`.
 
-Charts and tables also take `per` (`day`, `week`, `month`, `quarter`, `year`) to group a date column, `sort` (`"-revenue"` for largest first) and `limit`.
+Charts and tables also take `per` (`day`, `week`, `month`, `quarter`, `year`) to group a date column, `sort` (`"-revenue"` for largest first) and `limit`. `top` is a `limit` that starts with the largest.
 
 There are **no formulas**. A value that has to be worked out, like a profit or a margin, must be a column in the rows you register:
 
@@ -95,14 +95,15 @@ DyUI draws nothing rather than guess. The component becomes the quiet "Couldn't 
 | The model writes | What happens |
 |---|---|
 | A dataset or column that doesn't exist | Refused; the reason lists the ones that do |
-| A key it made up, like `"product": "Desk"` beside `data` | Refused, so a filter can't be dropped unseen |
+| A key it made up, like `"product": "Desk"` beside `data` | Refused, so a filter can't be dropped unseen. Keys that only change the looks, like `legend`, are left out |
 | Several rows for one `x` and no `op` | One series each when another column tells them apart; otherwise refused, and the reason asks for an `op` |
 | A sum of text, or a filter that matches no row | Refused |
 | Its own numbers | Refused. Beside a reference they are ignored, and the values come from the rows |
 | A reply that stops halfway | Refused |
 | Missing values | Left out of the maths; a gap in a line chart |
 | More values than a chart holds | Refused; the reason asks for a limit or a filter |
-| A long table | Cut, and the line under it says so: `first 200 of 900 rows shown` |
+| A `limit`, or a long table | Cut, and the line under it says how: `highest 5 of 40 shown`, `first 200 of 900 rows shown` |
+| A progress bar on a column of fractions, like 0.45 | Refused; register it as 45 |
 
 With [`ui_mode="tools"`](../generative-ui/#structured-mode-ui_modetools), the ids and column names are part of the tool's schema, and a refused call goes back to the model with the reason, so it can correct itself. In fence mode the refusal is final for that reply.
 
@@ -110,6 +111,8 @@ With [`ui_mode="tools"`](../generative-ui/#structured-mode-ui_modetools), the id
 
 - The model still chooses **what** to show. It can pick the wrong column, operation or filter, and the chart is then a correct picture of the wrong question. The line under each component is there so that a reader can notice.
 - **Text stays the model's own.** A sentence, or a chart's title, can state a figure that is wrong. The prompt tells the model to state only numbers it can read in the rows it was shown.
+- Outside charts, tables and stats, and in the chip's details (which hold what the model wrote), its figures can still be read.
+- A typed number is recognised as digits or as an English number word. One spelled out in another language passes as text.
 - Python works with the rows you gave it. If they are stale or wrong, so is the chart.
 
 ## Custom components

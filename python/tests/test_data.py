@@ -479,7 +479,9 @@ def test_top_means_the_largest():
     d = sets(stock=[{"item": f"i{n}", "n": n} for n in (3, 9, 1, 7, 5)])
     ref = {"ui": "chart", "kind": "bar", "data": "stock", "x": "item", "y": "n"}
     assert props({**ref, "top": 2}, d)["labels"] == ["i9", "i7"]
-    assert props({**ref, "top": 2, "sort": "y"}, d)["labels"] == ["i1", "i3"]
+    assert props({**ref, "top": 2, "sort": "y"}, d)["labels"] == ["i9", "i7"]
+    lowest = props({**ref, "top": 2, "sort": "y asc"}, d)  # said in words
+    assert lowest["labels"] == ["i1", "i3"] and "lowest 2 of 5 shown" in lowest["source"]
     assert [r[0] for r in props({"ui": "table", "data": "stock", "top": 2}, d)["rows"]] == ["i9", "i7"]
     assert "first 2 of 5 shown" in props({**ref, "limit": 2}, d)["source"]
     assert "disagree" in refused({**ref, "top": 2, "limit": 3}, d)
@@ -1029,3 +1031,134 @@ def test_every_documented_reference_resolves():
     found = {c.__dyui__.name: data_reference(c) for c in component_classes() if data_reference(c)}
     assert set(found) == set(REFERENCE_MODELS)
     assert "When numbers come from data" in component_markdown(ui.Chart)
+
+
+# ------------------------------------------------------------------ second check: nothing is left out in silence
+MIXED = [
+    {"month": m, "region": r, "revenue": v, "cost": c, "currency": k, "size": s, "name": n, "source": o, "id": i, "pct": p}
+    for m, r, v, c, k, s, n, o, i, p in [
+        ("Jan", "N", 100, 9, "USD", "S", "A", "web", "a1", 0.45), ("Jan", "S", 50, 8, "INR", "L", "B", "web", "b2", 0.2),
+        ("Feb", "N", 70, 7, "USD", "L", "C", "app", "c3", 0.9), ("Feb", "S", 30, 6, "INR", "S", "D", "app", "d4", 0.1)]
+]
+TOTAL = {"ui": "stat", "label": "Total", "data": "sales", "value": "revenue", "op": "sum"}
+BARS = {"ui": "chart", "kind": "bar", "data": "sales", "x": "month", "y": "revenue", "op": "sum"}
+BY_NAME = {"ui": "chart", "kind": "bar", "data": "sales", "x": "name", "y": "revenue"}
+
+
+@pytest.mark.parametrize("key, value", [
+    ("currency", "USD"), ("size", "L"), ("name", "A"), ("source", "web"), ("id", "a1"), ("region", "N"),
+    ("Currency", ["USD"]), ("include_refunds", False), ("offset", 0),
+])
+def test_a_key_that_looks_like_a_filter_is_refused(key, value):
+    d = sets(sales=MIXED)
+    for ref in (TOTAL, BARS, {"ui": "table", "data": "sales", "columns": ["month", "revenue"], "op": "sum"},
+                {"ui": "stats", "items": [{k: v for k, v in TOTAL.items() if k != "ui"}]}):
+        refused({**ref, key: value}, d)
+
+
+@pytest.mark.parametrize("extra", [
+    {"options": {"responsive": True}}, {"className": "wide"}, {"data_labels": True}, {"x_axis_label": "Month"}, {"footer": "FY"},
+    {"id": "sales-chart"}, {"legend": True}, {"y_axis": "Revenue ($)"}, {"y_axis": "revenue"}, {"series": [{"name": "x", "data": [1, 2]}]},
+])
+def test_looks_do_not_stop_a_chart(extra):
+    assert props({**BARS, **extra}, sets(sales=MIXED))["series"][0]["data"] == [150, 100]
+
+
+@pytest.mark.parametrize("extra", [
+    {"y_axis": "cost"}, {"column": "cost"}, {"series": "region"}, {"series": [{"y": "cost"}]}, {"options": {"where": {"region": "N"}}},
+    {"options": {"filterBy": {"region": "N"}}, "aggregation": "avg"}, {"config": [{"region": "N"}]},
+])
+def test_a_second_meaning_is_refused(extra):
+    refused({**BARS, **extra}, sets(sales=MIXED))
+
+
+def test_a_number_column_called_units_is_not_a_filter():
+    d = sets(s=[{"m": "Jan", "units": 3}, {"m": "Feb", "units": 4}])
+    ref = {"ui": "chart", "kind": "bar", "data": "s", "x": "m", "y": "units"}
+    assert props({**ref, "units": "pcs"}, d)["series"][0]["data"] == [3, 4]
+    refused({**ref, "units": 3}, d)
+
+
+@pytest.mark.parametrize("extra, labels, ends", [
+    ({"top": 2, "sort": "revenue"}, ["A", "C"], "highest 2 of 4 shown"),
+    ({"sort": "revenue", "order": "desc", "limit": 2}, ["A", "C"], "highest 2 of 4 shown"),
+    ({"sort": "revenue", "ascending": False, "limit": 2}, ["A", "C"], "highest 2 of 4 shown"),
+    ({"order": "-revenue", "limit": 2}, ["A", "C"], "highest 2 of 4 shown"),
+    ({"descending": True, "limit": 2}, ["A", "C"], "highest 2 of 4 shown"),
+    ({"sort": "revenue", "limit": 2}, ["D", "B"], "lowest 2 of 4 shown"),
+    ({"sort": "-name", "limit": 2}, ["D", "C"], "last 2 of 4 shown"),
+    ({"limit": 2}, ["A", "B"], "first 2 of 4 shown"),
+])
+def test_directions(extra, labels, ends):
+    p = props({**BY_NAME, **extra}, sets(sales=MIXED))
+    assert p["labels"] == labels and ends in p["source"]
+
+
+def test_two_directions_are_refused():
+    d = sets(sales=MIXED)
+    refused({**BY_NAME, "sort": "-revenue", "order": "asc"}, d)
+    refused({**BY_NAME, "ascending": True, "descending": True}, d)
+
+
+def test_a_cut_table_says_what_it_was_cut_by():
+    d = sets(sales=MIXED)
+    table = {"ui": "table", "data": "sales", "columns": ["name", "revenue", "cost"], "top": 2}
+    assert "say which column" in refused(table, d)
+    p = props({**table, "sort": "revenue"}, d)
+    assert [r[0] for r in p["rows"]] == ["A", "C"] and "highest 2 of 4 rows by revenue shown" in p["source"]
+
+
+def test_fractions_on_a_progress_bar_are_refused():
+    d = sets(sales=MIXED)
+    assert "fractions" in refused({"ui": "progress", "data": "sales", "value": "pct", "where": {"name": "A"}}, d)
+    refused({"ui": "progress", "data": "sales", "value": "pct", "op": "sum"}, d)
+
+
+@pytest.mark.parametrize("value", ["twelve", "a dozen", "double", "RM45", "kr45", "up45%", "No.9", "3x", "Level 3"])
+def test_a_typed_headline_is_refused(value):
+    refused({"ui": "stat", "label": "Total", "value": value}, sets(sales=MIXED))
+
+
+def test_a_headline_may_be_words_or_a_text_from_the_data():
+    d = sets(s=[{"quarter": "Q1", "v": 1}])
+    for value in ("Healthy", "Tuesday", "Q1", "q1"):
+        assert props({"ui": "stat", "label": "Best", "value": value}, d)["value"] == value
+    refused({"ui": "stat", "label": "Best", "value": "Q2"}, d)
+
+
+def test_a_reference_without_its_id():
+    d = sets(sales=MIXED)
+    typed = {"ui": "stat", "label": "Total", "value": "revenue", "op": "sum"}
+    assert props(typed, d)["value"] == "250"
+    d.add("other", [{"a": 1}])
+    assert '"data" is missing' in refused(typed, d)
+
+
+def test_frames():
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame({"year": [2024, None, 2025], "month": pd.PeriodIndex(["2026-01", "2026-02", "2026-04"], freq="M"), "v": [1, 2, 4]})
+    d = sets(s=frame)
+    assert props({"ui": "chart", "kind": "bar", "data": "s", "x": "year", "y": "v"}, d)["labels"] == ["2024", "2025", "(missing)"]
+    p = props({"ui": "chart", "kind": "bar", "data": "s", "x": "month", "y": "v", "per": "quarter", "op": "sum"}, d)
+    assert p["labels"] == ["Q1 2026", "Q2 2026"] and p["series"][0]["data"] == [3, 4]
+    grouped = pd.DataFrame({"region": ["N", "S", "N"], "v": [1, 2, 3]}).groupby("region").sum()
+    assert [c.name for c in dyui.Data("g", grouped).columns] == ["region", "v"]
+
+
+def test_a_lazy_frame_says_what_to_do():
+    pl = pytest.importorskip("polars")
+    with pytest.raises(ValueError, match="collect"):
+        dyui.Data("s", pl.DataFrame({"a": [1]}).lazy())
+
+
+def test_no_key_hides_a_filter_on_a_column_of_that_name():
+    from dyui.genui import refs
+
+    for name in sorted(refs._LOOKS | refs._TYPED):
+        d = sets(s=[{"m": "Jan", "v": 1, name: "east"}, {"m": "Feb", "v": 2, name: "west"}])
+        for ref in ({"ui": "chart", "kind": "bar", "data": "s", "x": "m", "y": "v", "title": "T"},
+                    {"ui": "stat", "label": "Total", "data": "s", "value": "v", "op": "sum"},
+                    {"ui": "table", "data": "s", "columns": ["m", "v"], "caption": "T"}):
+            if name != "ui" and name not in refs.REFERENCE_MODELS[ref["ui"]].model_fields:
+                node = draw({**ref, name: "east"}, d)
+                assert node["status"] == "error", (name, ref)

@@ -606,11 +606,13 @@ def validate_component(
     ctx = dict(context) if context else None
     ref = None
     if ctx and "catalog" in ctx and not ctx.get("python"):  # written by a model: it can't set props meant for Python
+        given = payload
         payload = {k: v for k, v in payload.items() if k not in fields or not any(isinstance(m, PyOnly) for m in fields[k].metadata)}
         if ctx.get("data") is not None:
             from ..genui.refs import ground
 
-            grounded = ground(cls, payload, ctx["data"])
+            left_out = {k: v for k, v in {**given, "id": data.get("id")}.items() if k not in payload}
+            grounded = ground(cls, payload, ctx["data"], left_out)
             payload, ref = grounded.props, grounded.ref
     token = _VALIDATION_CONTEXT.set(ctx) if ctx else None
     try:

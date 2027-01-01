@@ -71,11 +71,11 @@ The setting covers what the **model** writes. Components that your own code yiel
 | `stat`, `stats` | `data`, `value` (a column), `vs` (another filter, to show the change) |
 | `keyvalue` | `data`, `columns`, for one row |
 | `progress` | `data`, `value`, and `max` unless the column is a percentage |
-| `json` | `data`, `columns` |
+| `json` | `data`, to show the rows as they are |
 
 These work on each of them:
 
-- `op`: `sum`, `avg`, `min`, `max`, `median`, `count` or `distinct`.
+- `op` (not for `json`): `sum`, `avg`, `min`, `max`, `median`, `count` or `distinct`.
 - `where`: `{"region":"EU"}`, `{"region":["EU","US"]}` or `{"revenue":{">=":50000}}`.
 
 Charts and tables also take `per` (`day`, `week`, `month`, `quarter`, `year`) to group a date column, `sort` (`"-revenue"` for largest first) and `limit`. `top` is a `limit` that starts with the largest.
@@ -112,8 +112,8 @@ With [`ui_mode="tools"`](../generative-ui/#structured-mode-ui_modetools), the id
 - The model still chooses **what** to show. It can pick the wrong column, operation or filter, and the chart is then a correct picture of the wrong question. The line under each component is there so that a reader can notice.
 - **Text stays the model's own.** A sentence, or a chart's title, can state a figure that is wrong. The prompt tells the model to state only numbers it can read in the rows it was shown.
 - Outside charts, tables and stats, and in the chip's details (which hold what the model wrote), its figures can still be read.
-- In the value of a chart, table, stat, key-value or JSON component, any digit and the common English number words (`twelve orders`, `half`) count as a typed number, unless that exact text is in your data, like `Q1`. A misspelled word, a Roman numeral or another language passes as text.
-- In a custom component's text fields, a short name with a digit, like `Q1` or `GPT-5`, passes too.
+- In the value of a chart, table, stat, key-value or JSON component, any digit and the common English number words (`twelve orders`, `half`) count as a typed number, unless that exact text is in your data, like `Q1`, or names one of its columns. A misspelled word, a fraction such as `a third`, a Roman numeral or another language passes as text.
+- In a custom component's text fields, a number word inside a phrase (`twelve orders`) and a digit joined to letters (`Q1`, `up45`) pass too.
 - Python works with the rows you gave it. If they are stale or wrong, so is the chart.
 
 ## Custom components

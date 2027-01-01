@@ -57,6 +57,9 @@ trust boundaries it is built around:
   components it writes. Their clicks reach an `@app.on_action` handler only if it
   opts in with `model=True`; there `action.from_model` is `True` and `action.data`
   is user input. Components your own code yields keep server-trusted `data`.
+- **Figures from the model:** a model can state a number nobody gave it. With
+  `App(numbers="python")`, charts, tables and stats take their values from the rows
+  your code registers (`chat.data.add`). Prose and titles stay the model's own words.
 - **Images from the model:** by default the browser loads images and media from any
   web host, so a prompt-injected model could leak conversation text in an image URL.
   For apps with private data, use `App(remote_images=False)`.

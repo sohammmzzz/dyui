@@ -225,6 +225,7 @@ App(
     max_upload_mb: int = 20,
     data_dir: str | Path | None = None,   # database, uploads, secret (default ./.dyui)
     embed_origins: Sequence[str] = (),    # origins allowed to <iframe> the app (default: same origin only)
+    numbers: Literal["auto", "python", "model"] = "auto",  # who supplies numbers the model shows (§5.3)
     csp: bool | str = True,               # True → DyUI's strict nonce-based CSP; str → your policy; False → none
 )
 ```
@@ -257,6 +258,8 @@ chat.user_id: str
 chat.history: list[dict]       # OpenAI-style [{"role","content"}], text only; components are
                                # serialized as compact ```dyui blocks so the LLM sees what it showed
 chat.messages: list[Message]   # rich messages (parts)
+chat.data: DataSets            # the rows a model may refer to: chat.data.add("sales", rows) (§5.3)
+chat.numbers: str              # App(numbers=...) for this reply
 chat.session: dict             # per-thread scratch state, persisted with the thread (JSON-serializable)
 await chat.send(*items)        # append text/components to the CURRENT assistant message
                                # (outside a turn, e.g. on_chat_start: starts a new assistant message)
@@ -605,7 +608,23 @@ component description + usage hint), `catalog.prompt(mode="fence" | "tools")`.
 `chat.history` gives the LLM back what it rendered: assistant parts → text, with each ui part
 re-serialized as a one-line compact ```` ```dyui ```` block (props only, no ids/status), so the
 model keeps context of the UI it showed. Steps/reasoning are omitted. User action messages use
-the LLM-friendly `[action:name] {...}` text.
+the LLM-friendly `[action:name] {...}` text. A component drawn from a reference is given back
+as that reference, not as the values.
+
+### 5.3 Data references
+The model names the data, Python supplies the numbers (`dyui.data`, `dyui.genui.refs`).
+- `chat.data.add(id, rows, description=, units=, sample=20)` registers rows for the conversation;
+  `dyui.add_data` does the same from inside a tool. Memory only, never the store.
+- `{"ui":"chart","kind":"bar","data":"sales","x":"month","y":"revenue","op":"sum"}`: `data` is an id,
+  `x`/`y`/`by`/`columns`/`value` are column names, `op` ∈ sum, avg, min, max, median, count, distinct;
+  `where`, `per`, `sort`, `limit`. For `chart`, `table`, `stat`, `stats`, `keyvalue`, `progress`,
+  `json`, and custom components (one row fills the fields of the same name).
+- `numbers`: `"python"` refuses numbers the model types; `"auto"` does so once the conversation has
+  had data; `"model"` accepts them, with the rows in the prompt.
+- Fail closed: an unknown id, column, key or op, an ambiguous x, a filter that matches nothing or an
+  unfinished line is an error node. Nothing is guessed, and only a skeleton shows while it streams.
+- A resolved node has literal values and a `source` line, so the web app, `dyui.js` and the
+  protocol need no data model. Arithmetic is `Decimal`.
 
 ---
 

@@ -27,6 +27,7 @@ export const SECTIONS = [
       { label: "How DyUI works", link: "/concepts/how-it-works/" },
       { label: "Messages & streaming", link: "/concepts/messages-and-streaming/" },
       { label: "Generative UI", link: "/concepts/generative-ui/" },
+      { label: "Numbers from your data", link: "/concepts/data/" },
       { label: "Custom components", link: "/concepts/custom-components/" },
       { label: "Actions & human-in-the-loop", link: "/concepts/actions/" },
       { label: "Steps & reasoning", link: "/concepts/steps-and-reasoning/" },

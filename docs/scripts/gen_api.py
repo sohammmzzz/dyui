@@ -21,6 +21,8 @@ PAGES: list[tuple[str, str, str, list[str]]] = [
     ("app", "App", "Declare a chatbot: config, decorators, catalog and the ASGI app.", ["App"]),
     ("chat", "Chat & messages", "The objects your handlers receive: Chat, Message, Action, Feedback, File, Step.",
      ["chat.Chat", "chat.Step", "chat.Message", "chat.Action", "chat.Feedback", "chat.File", "chat.Starter", "parts.Reasoning"]),
+    ("data", "Data", "The rows your code supplies, so Python fills in the numbers a model shows.",
+     ["data.DataSets", "data.Data", "data.add_data"]),
     ("components", "Components & catalog", "The Component base class, the Catalog and prompt generation.",
      ["ui.base.Component", "genui.catalog.Catalog", "genui.catalog.catalog", "html.html_template"]),
     ("llm", "dyui.llm", "Streaming helpers for OpenAI, Anthropic, Ollama and OpenAI-compatible providers.",
@@ -42,6 +44,7 @@ PAGES: list[tuple[str, str, str, list[str]]] = [
 PUBLIC_NAMES = {
     "chat.Chat": "dyui.Chat", "chat.Step": "dyui.Step", "chat.Message": "dyui.Message", "chat.Action": "dyui.Action",
     "chat.Feedback": "dyui.Feedback", "chat.File": "dyui.File", "chat.Starter": "dyui.Starter",
+    "data.DataSets": "dyui.DataSets", "data.Data": "dyui.Data", "data.add_data": "dyui.add_data",
     "parts.Reasoning": "dyui.Reasoning", "ui.base.Component": "dyui.Component", "genui.catalog.Catalog": "dyui.Catalog",
     "genui.catalog.catalog": "dyui.catalog", "html.html_template": "dyui.html_template", "App": "dyui.App",
     "llm._stream.stream": "dyui.llm.stream", "llm._stream.complete": "dyui.llm.complete",

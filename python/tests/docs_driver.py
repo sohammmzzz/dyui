@@ -62,6 +62,11 @@ def install_fakes(calls: list[str]) -> None:
             mode = bound.arguments.get("ui_mode", "fence")
             assert comps.prompt(mode=mode).startswith("## UI components")
             # like a real model, use the app's own components (their first example)
+            data = dyui.data.current_data()
+            if data and data.strict:  # the app supplies the numbers: refer to its rows
+                rows = next(iter(data.values()))
+                column = next(c.name for c in rows.columns if c.type == "number")
+                reply[2] = json.dumps({"ui": "stat", "label": "Total", "data": rows.id, "value": column, "op": "sum"}) + "\n"
             for cls in comps:
                 info = cls.__dyui__
                 if cls not in BUILTINS and info.examples:

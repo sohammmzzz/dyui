@@ -147,7 +147,7 @@ If you write a **renderer**:
 |---|---|---|
 | Components | Small parts (`Text`, `Row`, `Button`) from the Basic catalog, charts from a separate one, or your own catalog | 36 finished ones: tables, charts, forms, approvals, steps. Your own in Python. |
 | Structure | A flat list of components that point at each other by id | Whole components, nested |
-| Data | A separate data model per surface; components bind to paths in it | Props hold the data; `patch` changes them |
+| Data | A separate data model per surface; components bind to paths in it | Props hold the data; `patch` changes them. A model's [reference to your data](../../concepts/data/) is resolved on the server, so the app always receives values |
 | Logic in the app | Bindings, checks and functions run in the renderer | None. The renderer draws; the agent decides. |
 | Text of the answer | Carried by the transport or a `Text` component | Part of the protocol, in order with the components |
 | Renderers | React, Lit, Angular, Flutter, SwiftUI, Jetpack Compose | One JavaScript file, for any web page |

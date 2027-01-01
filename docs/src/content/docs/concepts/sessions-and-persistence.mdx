@@ -24,6 +24,8 @@ async def reply(msg, chat):
     yield f"This is message {count} in this conversation."
 ```
 
+Rows you register with [`chat.data.add`](../data/) belong to the conversation too, but they stay in memory and are never stored. Register them in `on_message` so every reply has them.
+
 ## Identity
 
 DyUI has no user accounts. Each browser gets an anonymous `dyui_uid` cookie (random, `HttpOnly`, `SameSite=Lax`), and conversations, files and actions are scoped to it. `chat.user_id` exposes it. To restrict who can open the app, see [Authentication](../auth/).

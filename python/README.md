@@ -178,6 +178,29 @@ app.catalog.only("flight", "confirm", "quick_replies")        # per turn, e.g. a
 
 `dyui catalog app.py` prints the exact prompt DyUI will send, with a token estimate.
 
+## Numbers that come from your data
+
+A model that types a chart's values can get them wrong, and the chart still looks right. Give DyUI
+the rows: the model picks the chart, and Python does the maths and fills in the numbers.
+
+```python
+app = dyui.App(title="Sales", numbers="python")      # "model" lets the model type them
+
+@app.on_message
+async def reply(msg: dyui.Message, chat: dyui.Chat):
+    chat.data.add("sales", rows, units={"revenue": "$"})
+    async for part in dyui.llm.stream("ollama/llama3.2", chat.history, components=app.catalog):
+        yield part
+```
+
+```json
+{"ui":"chart","kind":"bar","data":"sales","x":"month","y":"revenue","op":"sum"}
+```
+
+A wrong column, a made-up filter or a typed number draws nothing instead of a wrong chart. The model
+can still pick the wrong column, and its sentences are its own.
+[Numbers from your data →](https://sohammmzzz.github.io/dyui/concepts/data/)
+
 ## Already have an app?
 
 Mount the agent in your server and show its answers in your own page, with your sign-in, fonts

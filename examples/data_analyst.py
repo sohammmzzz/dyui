@@ -1,4 +1,4 @@
-"""Data analyst: the model reasons over a small in-file dataset and answers with stats, charts and tables."""
+"""Data analyst: the model picks the stats, charts and tables; Python fills in the numbers from the data."""
 import csv
 import io
 import os
@@ -8,6 +8,8 @@ import dyui
 MODEL = os.getenv("DYUI_MODEL", "nvidia/moonshotai/kimi-k2.6")
 # "fence" (default, works everywhere) or "tools": strict structured outputs via render_* tools.
 UI_MODE = os.getenv("DYUI_UI_MODE", "fence")
+# "python" (recommended): DyUI does the maths on ROWS. "model": the model types the numbers itself.
+NUMBERS = os.getenv("DYUI_NUMBERS", "python")
 
 DATA = """month,region,revenue,orders
 Jan,EU,41200,310
@@ -21,19 +23,18 @@ Apr,US,64900,431
 """
 ROWS = list(csv.DictReader(io.StringIO(DATA)))
 
-SYSTEM = f"""You are a data analyst. Answer only from this dataset (CSV):
+SYSTEM = """You are a data analyst. Answer only from the data listed below.
 
-{DATA}
 Prefer a `stats` row for headline numbers, a `chart` for trends or comparisons, and a
 `table` for lists. Always explain in words too: open with a sentence that answers the
 question, show the components, then close with the insight a reader should take away.
-Compute numbers carefully.
 
-{{dyui_components}}"""
+{dyui_components}"""
 
 app = dyui.App(
     title="Data Analyst",
     description=f"Ask questions about {len(ROWS)} rows of monthly sales.",
+    numbers=NUMBERS,
     starters=["Revenue trend by region", "Which month had the most orders?", "Show the raw data"],
 )
 
@@ -45,7 +46,8 @@ CATALOG = app.catalog.only("stat", "stats", "chart", "table", "keyvalue", "callo
 
 @app.on_message
 async def reply(msg: dyui.Message, chat: dyui.Chat):
-    # "{dyui_components}" in SYSTEM is replaced with the live component catalog.
+    chat.data.add("sales", ROWS, description="Monthly sales by region", units={"revenue": "$"})
+    # "{dyui_components}" in SYSTEM is replaced with the live catalog and the data's columns.
     async for part in dyui.llm.stream(MODEL, chat.history, system=SYSTEM, components=CATALOG,
                                       ui_mode=UI_MODE):
         yield part

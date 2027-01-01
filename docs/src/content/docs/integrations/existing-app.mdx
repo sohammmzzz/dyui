@@ -194,6 +194,8 @@ async def answer(request: Request):
     return StreamingResponse(stream(), media_type="text/event-stream")
 ```
 
+To have [Python supply the numbers](../../concepts/data/), make `data = dyui.DataSets("python")`, add your rows with `data.add("sales", rows)`, pass it to both `Surface(data=data)` and `catalog.prompt(data=data)`.
+
 `surface.dump()` and `Surface.load(...)` keep a surface between requests, and `surface.action(req)` checks a click against what the surface really shows.
 
 From another language, send the JSON yourself: the [protocol reference](../../reference/ui-protocol/) has every message and a JSON Schema. [`examples/protocol_node`](https://github.com/sohammmzzz/dyui/tree/main/examples/protocol_node) is a Node server in about 80 lines.

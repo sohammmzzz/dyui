@@ -38,6 +38,8 @@ async def reply(msg: dyui.Message, chat: dyui.Chat):
             yield delta
 ```
 
+Build the prompt inside the handler, as above, so it includes the rows you [registered](../../concepts/data/) with `chat.data.add` for this reply.
+
 The same applies to any framework (LlamaIndex, Haystack, DSPy, your own HTTP client): put the prompt in, and stream the text out.
 
 ## Rendering components from code
@@ -79,4 +81,5 @@ The raw `openai` client against NVIDIA's endpoint, with `app.catalog.prompt()` i
 ## See also
 
 - [Generative UI](../../concepts/generative-ui/): the fence format your model writes.
+- [Numbers from your data](../../concepts/data/): have Python fill in the values.
 - [Models & providers](../overview/): let DyUI make the call instead.

@@ -32,6 +32,8 @@ Want me to hold a seat?
 - A whole JSON array on one line also works. A block tagged `json` is accepted when its objects have a `"ui"` key.
 - The fence lines are never shown to the user.
 
+When your code has the data, the model can write a reference instead of values, and Python fills in the numbers: `{"ui":"chart","kind":"bar","data":"sales","x":"month","y":"revenue","op":"sum"}`. See [Numbers from your data](../data/).
+
 ## The catalog prompt
 
 `app.catalog` is the set of components this app's model may use: the enabled built-ins plus your registered components. `app.catalog.prompt()` renders it. For an app with `components=["table", "stat", "quick_replies"]` and a custom `Flight`, the prompt is exactly:
@@ -94,7 +96,7 @@ The server-side `FenceParser` is an incremental state machine that handles chunk
 2. As props arrive, a tolerant partial-JSON parser closes open strings, arrays and objects. The component updates in place, at most every ~60 ms of input.
 3. At the end of the line, the JSON is parsed and validated.
 
-Validation is **lax**: values are coerced where it's safe (`"189"` → `189`), unknown props are dropped, and common aliases are accepted (`"type": "dropdown"` → `select`). An unknown component, invalid props or an unterminated block become an `invalid` component, a quiet, collapsible "Couldn't display this component" chip. The text around it is never lost.
+Validation is **lax**: values are coerced where it's safe (`"189"` → `189`), unknown props are dropped, and common aliases are accepted (`"type": "dropdown"` → `select`). A [data reference](../data/#when-the-reference-is-wrong) is the exception: an unknown key beside `"data"` is refused. An unknown component, invalid props or an unterminated block become an `invalid` component, a quiet, collapsible "Couldn't display this component" chip. The text around it is never lost.
 
 The `invalid` chip only covers what the model wrote. If your own code builds an invalid component, pydantic raises in your handler as usual.
 
@@ -134,6 +136,7 @@ A model that answers with a chosen set of built-ins and a custom `Ticker` compon
 
 ## See also
 
+- [Numbers from your data](../data/): let Python supply the values.
 - [Custom components](../custom-components/): define your own.
 - [Models & providers](../../integrations/overview/): every argument of `dyui.llm.stream`.
 - [Components](../../components/): the built-in catalog.

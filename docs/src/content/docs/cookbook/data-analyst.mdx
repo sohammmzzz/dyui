@@ -1,6 +1,6 @@
 ---
 title: Data analyst
-description: The model answers questions about a dataset with stats, charts and tables — in fence or structured mode.
+description: The model answers questions about a dataset with stats, charts and tables, and Python fills in the numbers.
 sidebar:
   order: 2
 ---
@@ -8,7 +8,7 @@ sidebar:
 import { Code } from "@astrojs/starlight/components";
 import source from "../../../../../examples/data_analyst.py?raw";
 
-You'll build an analyst that answers questions about a small CSV embedded in the system prompt, with a `stats` row, a `chart` or a `table`, and a sentence that says what they mean.
+You'll build an analyst that answers questions about a small CSV with a `stats` row, a `chart` or a `table`, and a sentence that says what they mean. The model chooses what to show; Python does the maths.
 
 ## Prerequisites
 
@@ -30,7 +30,10 @@ You'll build an analyst that answers questions about a small CSV embedded in the
 
 ## What to look at
 
-- **`{dyui_components}`** in the system prompt marks where the catalog section goes, so the dataset and the instructions stay together. In the f-string it's written `{{dyui_components}}`.
+- **`chat.data.add("sales", ROWS)`** registers the rows. The model writes their id and column names, and DyUI adds up the revenue and fills in the values. See [Numbers from your data](../../concepts/data/).
+- **`numbers="python"`** refuses a number the model types itself. Add `DYUI_NUMBERS=model` to `.env` to let the model type them, and compare.
+- **The line under each component** says what it shows, such as `sales · sum of revenue by month and region`.
+- **`{dyui_components}`** in the system prompt marks where the catalog section goes, with the columns and the first rows of the data.
 - **Steering in plain words** ("Prefer a `stats` row for headline numbers…") works better than restricting the catalog.
 - **A small catalog** (`app.catalog.only(...)`) keeps the prompt short, which matters on rate-limited free tiers.
 - **`ui_mode="tools"`** switches to strict `render_*` tools on OpenAI and Anthropic, with no other code changes. Add `DYUI_UI_MODE=tools` to `.env` to try it.
@@ -41,6 +44,6 @@ You'll build an analyst that answers questions about a small CSV embedded in the
 
 ## Extend it
 
-- Load your own CSV with `csv.DictReader(open("sales.csv"))` instead of `DATA`.
+- Load your own CSV with `csv.DictReader(open("sales.csv"))` instead of `DATA`. Work out values such as a margin in Python and add them as a column: the model can only show columns that exist.
 - Let users upload the file: read `msg.files[0].path` in the handler.
 - Add a `quick_replies` hint to the prompt so every answer ends with follow-up questions.

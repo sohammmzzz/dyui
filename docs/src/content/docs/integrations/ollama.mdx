@@ -20,6 +20,7 @@ DyUI connects to `http://localhost:11434/v1`. Set `OLLAMA_BASE_URL` (or pass `ba
 ## Tips for small models
 
 - **Keep the catalog short.** A smaller catalog is easier to follow: `components=app.catalog.only("table", "stat", "callout", "quick_replies")`.
+- **Don't let it type figures.** Small models miscopy values and make them up. Register your rows with `chat.data.add` and set `dyui.App(numbers="python")`: the model picks the chart and Python [fills in the values](../../concepts/data/).
 - **Use fence mode.** Most local models handle the `dyui` fence well. Tool calling varies by model.
 - **Invalid output is safe.** A malformed component becomes a quiet "couldn't display" chip, and the rest of the answer is kept.
 

@@ -1,0 +1,164 @@
+---
+title: Numbers from your data
+description: The model picks the chart; Python reads your rows and fills in the numbers.
+sidebar:
+  order: 4
+---
+
+import { Code } from "@astrojs/starlight/components";
+import source from "../../../../examples/concepts/data.py?raw";
+
+A model that types a chart's values can get them wrong, and the chart still looks right. Small models do it most. Give DyUI the rows instead: the model writes **where** each number is, and Python reads the rows, does the maths and fills in the values. Read this page when your bot shows figures that matter.
+
+Code on this page is fragments; the [complete example](#complete-example) is a whole file.
+
+## Register your rows
+
+Call `chat.data.add` in your handler, before the model answers:
+
+```python
+app = dyui.App(title="Sales", numbers="python")
+
+@app.on_message
+async def reply(msg: dyui.Message, chat: dyui.Chat):
+    chat.data.add("sales", rows, description="Monthly sales", units={"revenue": "$"})
+    async for part in dyui.llm.stream(MODEL, chat.history, components=app.catalog):
+        yield part
+```
+
+`rows` is a list of dicts, a list of lists with `columns=[...]`, or a pandas or polars DataFrame. The model is told the id, the columns and the first rows, and writes a reference:
+
+```json
+{"ui":"chart","kind":"bar","title":"Revenue by month","data":"sales","x":"month","y":"revenue","op":"sum"}
+```
+
+DyUI checks the reference against the rows, adds up `revenue` for each `month`, and draws the chart. A line under it says what it shows: `sales · sum of revenue by month`.
+
+Inside a tool or a LangGraph node, where there is no `chat`, use `dyui.add_data`:
+
+```python
+def forecast(city: str) -> str:
+    data = dyui.add_data("forecast", fetch_forecast(city), description=f"Forecast for {city}")
+    return str(data)      # tells the model the id, the columns and the first rows
+```
+
+If the id is already taken by other rows, `add_data` picks the next one (`forecast_2`), so charts already on screen keep their data. `chat.data.add` replaces the rows.
+
+## Choose who supplies the numbers
+
+| `numbers=` | What the model may write |
+|---|---|
+| `"python"`, recommended | References only. A number it types in a chart, table or stat is refused. |
+| `"auto"`, the default | The same as `"python"` once a conversation has data. Until then, as `"model"`. |
+| `"model"` | The numbers themselves, as in DyUI 1.5 and earlier. Registered rows are put in the prompt for it to copy. |
+
+Set it for the app with `dyui.App(numbers=...)`, or for one reply, before you call the model:
+
+```python
+chat.numbers = "model"      # a large model that you trust with the values
+```
+
+With `"python"`, a question that your data can't answer gets words and no chart. That is the point of it: use it when a wrong figure is worse than a missing one.
+
+The setting covers what the **model** writes. Components that your own code yields, like `ui.Chart(...)`, are always drawn as they are.
+
+## What the model can ask for
+
+| Component | Reference |
+|---|---|
+| `chart` | `data`, `x`, `y` (a column or a list), `by` for one series per value |
+| `table` | `data`, `columns`; with `op`, rows are grouped by `by` or by the columns that aren't numbers |
+| `stat`, `stats` | `data`, `value` (a column), `vs` (another filter, to show the change) |
+| `keyvalue` | `data`, `columns`, for one row |
+| `progress` | `data`, `value`, and `max` unless the column is a percentage |
+| `json` | `data`, `columns` |
+
+These work on each of them:
+
+- `op`: `sum`, `avg`, `min`, `max`, `median`, `count` or `distinct`.
+- `where`: `{"region":"EU"}`, `{"region":["EU","US"]}` or `{"revenue":{">=":50000}}`.
+
+Charts and tables also take `per` (`day`, `week`, `month`, `quarter`, `year`) to group a date column, `sort` (`"-revenue"` for largest first) and `limit`.
+
+There are **no formulas**. A value that has to be worked out, like a profit or a margin, must be a column in the rows you register:
+
+```python
+rows = [{**row, "profit": row["revenue"] - row["cost"]} for row in rows]
+```
+
+Averaging a percentage column averages the percentages, which is rarely the overall rate. Register the two totals, or the rate at the level you want to show.
+
+## When the reference is wrong
+
+DyUI draws nothing rather than guess. The component becomes the quiet "Couldn't display this component" chip with the reason, and the text around it stays.
+
+| The model writes | What happens |
+|---|---|
+| A dataset or column that doesn't exist | Refused; the reason lists the ones that do |
+| A key it made up, like `"product": "Desk"` beside `data` | Refused, so a filter can't be dropped unseen |
+| Several rows for one `x` and no `op` | One series each when another column tells them apart; otherwise refused, and the reason asks for an `op` |
+| A sum of text, or a filter that matches no row | Refused |
+| Its own numbers | Refused. Beside a reference they are ignored, and the values come from the rows |
+| A reply that stops halfway | Refused |
+| Missing values | Left out of the maths; a gap in a line chart |
+| More values than a chart holds | Refused; the reason asks for a limit or a filter |
+| A long table | Cut, and the line under it says so: `first 200 of 900 rows shown` |
+
+With [`ui_mode="tools"`](../generative-ui/#structured-mode-ui_modetools), the ids and column names are part of the tool's schema, and a refused call goes back to the model with the reason, so it can correct itself. In fence mode the refusal is final for that reply.
+
+## What this does not guarantee
+
+- The model still chooses **what** to show. It can pick the wrong column, operation or filter, and the chart is then a correct picture of the wrong question. The line under each component is there so that a reader can notice.
+- **Text stays the model's own.** A sentence, or a chart's title, can state a figure that is wrong. The prompt tells the model to state only numbers it can read in the rows it was shown.
+- Python works with the rows you gave it. If they are stale or wrong, so is the chart.
+
+## Custom components
+
+A model can fill a [custom component](../custom-components/) from one row: fields with the same name as a column are filled in by Python.
+
+```json
+{"ui":"invoice","data":"invoices","where":{"id":"INV-7"}}
+```
+
+Number fields are covered by the setting too. Turn that off for a component whose numbers aren't facts, like a zoom level:
+
+```python
+@app.component
+class MapView(dyui.Component):
+    """A map centred on a place."""
+
+    numbers = "model"
+
+    place: str
+    zoom: int = 12
+```
+
+## Large and private data
+
+- **Size:** up to 100,000 rows and 2,000,000 cells per dataset, and 50 datasets per conversation. Beyond that, aggregate in your query first.
+- **What the model sees:** the columns and the first 20 rows. Change that with `sample=`. With `sample=0` it gets column names and types, and no values.
+- **What the user can see:** any column you register can end up on screen. Leave the others out with `columns=[...]`.
+- **Where it lives:** in your server's memory, per conversation, and never in the database. Conversations can't see each other's data.
+- **After a restart** the rows are gone, and the components already drawn are kept with the conversation. Register the rows in `on_message`, as above, and they are there for every reply.
+
+## Complete example
+
+A reply for each case, without an API key: a chart that Python fills in, a chart with typed numbers, and a column that isn't there.
+
+<Code code={source} lang="python" title="app.py" />
+
+1. Save it as `app.py` in a new, empty file, or [download app.py](../../examples/concepts/data/app.py).
+2. Run it:
+
+   ```bash
+   pip install dyui
+   dyui run app.py
+   ```
+
+3. Open [http://localhost:8000](http://localhost:8000) and try the three starters.
+
+## See also
+
+- [Data analyst](../../cookbook/data-analyst/): the same with a live model.
+- [Data API](../../reference/api/data/): every argument of `chat.data.add` and `dyui.add_data`.
+- [Ollama & local models](../../integrations/ollama/): more for small models.

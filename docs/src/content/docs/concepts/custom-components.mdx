@@ -68,6 +68,7 @@ Set these as plain class attributes:
 | `examples` | Example prop dicts, validated at class creation |
 | `llm = False` | Never offered to the model; your code can still yield it |
 | `native = True` | An [existing app](../../integrations/existing-app/#draw-a-component-yourself) may draw it with its own code. Its fields then go to that app's browser as they are; `render()` stays the version for everywhere else. |
+| `numbers = "model"` | The model may always type this component's numbers, also when the app [supplies them](../data/#custom-components) |
 | `positional = ("airline", "depart")` | Props that can be passed positionally: `Flight("TAP", "Fri 18:05", price=189)` |
 
 ## Using it from Python
@@ -125,3 +126,4 @@ A `Flight` component, yielded by your code and offered to the model, with a **Bo
 
 - [Actions & human-in-the-loop](../actions/): what happens when a button is clicked.
 - [Generative UI](../generative-ui/): how the model learns your component.
+- [Numbers from your data](../data/#custom-components): fill a component from one of your rows.

@@ -83,6 +83,7 @@ def forecast(city: str, runtime: ToolRuntime) -> str:     # a tool
 
 - Add `app.catalog.prompt()` to the system prompt of the node that writes the final answer, and the model's components render like any other.
 - `chat.history` is a list of `{"role", "content"}` dicts, which LangGraph's `MessagesState` accepts directly. If your graph has a **checkpointer** that already remembers the thread, send only the new message: `{"messages": [{"role": "user", "content": msg.text}]}`.
+- To let the model chart what a tool found without retyping it, call `data = dyui.add_data("forecast", rows)` in the tool and return `str(data)`. Build the final node's prompt inside the node. Python then [fills in the numbers](../../concepts/data/).
 - An emitted `{"ui": ...}` dict is validated like model output, so it can't be the developer-only `html`. Emit a `ui.Html(...)` instance instead.
 - Tool-call chunks without text are skipped. A complete `AIMessage` is only shown if it wasn't already streamed.
 

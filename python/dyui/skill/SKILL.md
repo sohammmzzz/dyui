@@ -81,11 +81,13 @@ Give a component a stable `id` and yield it again to update it in place:
 `dyui.App(title, *, description, welcome, placeholder, logo, theme="system"|"light"|"dark",
 accent="indigo", starters=[...], components="all"|[names]|None, persist=True|"path.db"|False|Store,
 password=None, uploads=True, feedback=True, history=True, max_upload_mb=20, data_dir=None,
-embed_origins=(), csp=True, protocol=False)`
+embed_origins=(), csp=True, protocol=False, numbers="auto"|"python"|"model")`
 
 - `starters`: strings or `dyui.Starter(label, message, icon="plane")`.
 - `components=[...]` limits which built-ins the model may use.
 - `persist`: SQLite at `./.dyui/dyui.db` by default. Add `.dyui/` to `.gitignore`.
+- `numbers="python"`: Python supplies every number in the model's charts, tables and stats, from
+  `chat.data`. See "Numbers from your data".
 - `password=os.environ["APP_PASSWORD"]` puts a shared-password screen in front of the app.
 
 ## The chat object
@@ -94,6 +96,7 @@ embed_origins=(), csp=True, protocol=False)`
 |---|---|
 | `chat.history` | `[{"role", "content"}]` ready for any chat API. Shown components are serialized back as compact `dyui` blocks. Steps and reasoning are left out. |
 | `chat.session` | a dict saved with the conversation (JSON-serializable values) |
+| `chat.data.add(id, rows, ...)` | rows the model may chart by naming them; Python fills in the numbers |
 | `chat.thread_id`, `chat.user_id` | the conversation id and the anonymous browser id |
 | `await chat.send(*items)` | same as yielding; use it in `on_chat_start` |
 | `chat.step(title, type="tool")` | a live step, as `async with` or as a decorator |
@@ -164,6 +167,31 @@ ui.Html("<b>Boarding pass</b>", height=120)      # developer-only, sandboxed ifr
 
 When unsure of a constructor, check it instead of guessing:
 `python -c "from dyui import ui; help(ui.Chart)"`.
+
+## Numbers from your data
+
+A model that types chart values can get them wrong, small models most of all. Whenever the app has
+the rows, register them and let the model refer to them:
+
+```python
+app = dyui.App(title="Sales", numbers="python")     # recommended when figures matter
+
+@app.on_message
+async def reply(msg, chat):
+    chat.data.add("sales", rows, description="Monthly sales", units={"revenue": "$"})
+    async for part in dyui.llm.stream(MODEL, chat.history, components=app.catalog):
+        yield part
+```
+
+- `rows`: list of dicts, list of lists plus `columns=[...]`, or a DataFrame. In a tool or graph node:
+  `data = dyui.add_data("forecast", rows); return str(data)`.
+- The model writes `{"ui":"chart","kind":"bar","data":"sales","x":"month","y":"revenue","op":"sum"}`.
+  DyUI checks it, does the maths and refuses what doesn't fit.
+- There are no formulas: add a derived value (profit, margin) as a column before registering.
+- Don't paste the rows into the system prompt as well; DyUI shows the model the columns and a sample
+  (`sample=0` shows no values).
+- With your own SDK, build `app.catalog.prompt()` inside the handler, after `chat.data.add`.
+- The model can still pick the wrong column, and its sentences are its own.
 
 ## Custom components
 
@@ -269,7 +297,7 @@ graph has a checkpointer, send only the new message:
 2. Create `app.py` (or `chat_app.py` if the name is taken) beside it with a `dyui.App` and an
    `on_message` handler that calls the core function with `msg.text` and `chat.history`.
 3. Map outputs to components. Rules of thumb: headline numbers → `stats`; rows → `table`;
-   series over time → `chart`; a record → `keyvalue` or a custom component; citations →
+   series over time → `chart`; rows the model should chart itself → `chat.data.add`; a record → `keyvalue` or a custom component; citations →
    `sources`; a multi-step job → `plan` plus `step`; a yes/no gate → `confirm`; collecting
    inputs → `form`; next questions → `quick_replies`.
 4. If the project calls a model itself: keep its client, add `app.catalog.prompt()` to its system

@@ -30,6 +30,8 @@ const app = (c as { app?: string }).app ?? "";
 const download = `${base}examples/components/${c.name}/app.py`;
 const interactive = Boolean(ACTIONS[c.name]) || c.group === "interactive";
 const prompt = c.signature;
+// how the model writes it when Python supplies the numbers (concepts/data)
+const reference = (c as { reference?: { signature: string; example: object } }).reference;
 const fmtDefault = (f: Comp["fields"][number]) => {
   if (f.required) return "required";
   if (f.default === null || f.default === undefined) return "—";
@@ -87,6 +89,18 @@ const next = all[idx + 1];
         <TabItem label="What the model writes">
           <p>Inside a reply, the model writes one JSON object per line in a <code>dyui</code> fence. DyUI validates it with the same pydantic model.</p>
           {fence ? <Code code={fence} lang="md" /> : <Code code={`\`\`\`dyui\n{"ui":"${c.name}", …}\n\`\`\``} lang="md" />}
+        </TabItem>
+      )
+    }
+    {
+      reference && (
+        <TabItem label="From your data">
+          <p>
+            When your code <a href={`${base}concepts/data/`}>registers the rows</a>, the model names the data and Python fills in the numbers.
+          </p>
+          <Code code={"```dyui\n" + JSON.stringify(reference.example) + "\n```"} lang="md" />
+          <p>The line in the system prompt is then:</p>
+          <Code code={reference.signature} lang="ts" wrap />
         </TabItem>
       )
     }

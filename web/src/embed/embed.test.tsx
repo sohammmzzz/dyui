@@ -34,7 +34,10 @@ beforeEach(() => {
   target = document.createElement("div");
   document.body.append(target);
 });
+// React may still have work queued when a test ends; unmounting keeps it from running after jsdom is gone
+const mounted: { destroy(): void }[] = [];
 afterEach(() => {
+  act(() => mounted.splice(0).forEach((r) => r.destroy()));
   document.body.replaceChildren();
   vi.restoreAllMocks();
 });
@@ -42,6 +45,7 @@ afterEach(() => {
 function mount(options: RendererOptions & { onAction?(a: UserAction): void; onReply?(t: string): void } = {}) {
   let r!: ReturnType<typeof createRenderer>;
   act(() => void (r = createRenderer(target, options)));
+  mounted.push(r);
   const root = r.element.shadowRoot!;
   return { r, root, push: (...m: AgentMessage[]) => act(() => m.forEach(r.push)) };
 }
@@ -242,6 +246,7 @@ function server(...answers: (AgentMessage[] | { status: number; body: any } | "h
 async function join(s: ReturnType<typeof server>, options: Partial<ConnectOptions> = {}) {
   let agent!: ReturnType<typeof connect>;
   await act(async () => void (agent = connect("/agent", { target, fetch: s.fetch, ...options })));
+  mounted.push(agent);
   return { agent, root: agent.renderer.element.shadowRoot! };
 }
 const hello: AgentMessage[] = [{ type: "thread", protocol: "1.0", thread: "t_1" }, open(), { type: "text", surface: "s", delta: "Hello" }, { type: "done", surface: "s", status: "done" }];

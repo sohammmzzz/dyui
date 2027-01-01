@@ -530,6 +530,7 @@ def create_server(app: "App") -> Any:
         if t is None or t.get("user_id") != _uid(request):
             return _err(404, "Conversation not found.")
         await app.store.delete_thread(thread_id)
+        app.forget_data(thread_id)
         return {"ok": True}
 
     @api.post("/api/chat")

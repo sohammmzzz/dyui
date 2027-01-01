@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Bloom } from "../util/motion";
 import { arr, domainOf, fmtNum, isObj, optStr, safeUrl, str } from "../util/props";
-import { Skel } from "../util/ui";
+import { Skel, SourceLine } from "../util/ui";
 import type { DyProps } from "../util/types";
 import "../styles/data.css";
 
@@ -54,6 +54,7 @@ export function KeyValue({ node }: DyProps) {
             </div>
           ))}
       </dl>
+      <SourceLine node={node} />
     </Bloom>
   );
 }

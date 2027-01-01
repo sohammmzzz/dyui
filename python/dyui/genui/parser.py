@@ -193,6 +193,7 @@ class FenceParser:
         catalog: Components the model may use (default: every built-in).
         id_factory: Returns fresh node ids (default ``c_<8hex>``).
         used_ids: Ids already used in the message (kept unique; shared and updated).
+        data: The conversation's :class:`~dyui.data.DataSets`, for components that refer to it.
         clock: Monotonic clock used for update throttling.
         throttle_chars: Emit a partial update after this many new characters...
         throttle_seconds: ...or after this much time, whichever comes first.
@@ -204,6 +205,7 @@ class FenceParser:
         *,
         id_factory: Optional[Callable[[], str]] = None,
         used_ids: Optional[set[str]] = None,
+        data: Any = None,
         clock: Callable[[], float] = time.monotonic,
         throttle_chars: int = 24,
         throttle_seconds: float = 0.06,
@@ -213,6 +215,7 @@ class FenceParser:
 
             catalog = default_catalog()
         self.catalog = catalog
+        self.data = data
         self._new_id = id_factory or new_id
         self.used_ids: set[str] = used_ids if used_ids is not None else set()
         self._clock = clock
@@ -630,7 +633,7 @@ class FenceParser:
                 slot = _Slot(id=self._assign_id(obj), ui=ui, streaming=streaming, last_len=len(text), last_t=now)
                 unit.slots[index] = slot
                 if streaming:
-                    node = partial_node(obj, self.catalog, slot.id) or {
+                    node = partial_node(obj, self.catalog, slot.id, self.data) or {
                         "id": slot.id, "ui": ui, "props": {}, "status": "streaming"}
                     slot.last_json = to_json_text(node)
                     self._events.append(ComponentStart(slot.id, ui, node))
@@ -639,7 +642,7 @@ class FenceParser:
                 continue
             if len(text) - slot.last_len < self._throttle_chars and now - slot.last_t < self._throttle_s:
                 continue
-            node = partial_node(obj, self.catalog, slot.id)
+            node = partial_node(obj, self.catalog, slot.id, self.data)
             slot.last_len, slot.last_t = len(text), now
             if node is None:
                 continue
@@ -683,7 +686,7 @@ class FenceParser:
             slot = unit.slots.get(index)
             nid = slot.id if slot else self._assign_id(value if isinstance(value, dict) else {})
             try:
-                instance = validate_instance(value, self.catalog)
+                instance = validate_instance(value, self.catalog, self.data)
                 node = render_instance(instance, nid, value)
             except ValidationFailure as failure:
                 self._events.append(

@@ -19,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError, model_
 from pydantic.errors import PydanticUserError
 from pydantic_core import to_jsonable_python
 
-from .types import to_json_text
+from ..data import RefError
+from .types import PyOnly, to_json_text
 
 __all__ = [
     "Component",
@@ -44,7 +45,7 @@ _MODEL_CONFIG = ConfigDict(
     allow_inf_nan=False,  # NaN / Infinity aren't valid JSON; they'd break the stream and storage
 )
 
-_CONFIG_KEYS = ("name", "group", "description", "examples", "llm", "positional", "varargs", "hint", "native")
+_CONFIG_KEYS = ("name", "group", "description", "examples", "llm", "positional", "varargs", "hint", "native", "numbers")
 
 _REGISTRY: dict[str, type["Component"]] = {}
 
@@ -91,6 +92,8 @@ class ComponentInfo:
         hint: Extra usage hint appended to tool descriptions (structured mode).
         native: An existing app may draw this custom component itself (see
             :mod:`dyui.protocol`); its props are then sent to the browser as they are.
+        numbers: ``"model"`` lets the model type this component's numbers even where
+            they must come from data (see :class:`dyui.App`, ``numbers``).
     """
 
     name: str
@@ -105,6 +108,7 @@ class ComponentInfo:
     varargs: Optional[str]
     hint: str = ""
     native: bool = False
+    numbers: str = ""
 
 
 def _namespace_annotations(namespace: Mapping[str, Any]) -> dict[str, Any]:
@@ -214,7 +218,14 @@ def _build_info(cls: type, bases: tuple[type, ...], config: dict[str, Any]) -> C
         varargs=config.get("varargs", parent.varargs if parent.name else None),
         hint=" ".join(str(config.get("hint") or "").split()),
         native=custom and bool(config.get("native", parent.native if parent.name else False)),
+        numbers=_numbers_option(cls, config.get("numbers", parent.numbers if parent.name else "")),
     )
+
+
+def _numbers_option(cls: type, value: Any) -> str:
+    if value not in ("", "model"):
+        raise TypeError(f"{cls.__name__}.numbers can only be 'model', not {value!r}")
+    return value
 
 
 def _check_examples(cls: type, info: ComponentInfo) -> None:
@@ -326,7 +337,8 @@ class Component(BaseModel, metaclass=ComponentMeta):
     paragraph), ``examples``, ``group``, ``llm`` (False hides it from the LLM),
     ``positional`` (prop names accepted positionally), ``native`` (True lets an
     existing app that connects over the protocol draw the component itself, from
-    its raw props; ``render()`` stays the fallback).
+    its raw props; ``render()`` stays the fallback), ``numbers`` (``"model"`` lets the
+    model type its numbers in an app where they otherwise come from data).
 
     Pass ``id="..."`` to the constructor to give the rendered node a stable id;
     yielding another component with the same id replaces it in place.
@@ -335,6 +347,7 @@ class Component(BaseModel, metaclass=ComponentMeta):
     model_config = _MODEL_CONFIG
     __dyui__: ClassVar[ComponentInfo]
     _node_id: Optional[str] = PrivateAttr(default=None)
+    _ref: Optional[dict[str, Any]] = PrivateAttr(default=None)  # the data reference its values came from
 
     def __init__(self, *args: Any, **data: Any) -> None:
         info = type(self).__dyui__
@@ -423,6 +436,8 @@ class Component(BaseModel, metaclass=ComponentMeta):
                 # for apps that draw it themselves (dyui.protocol); the server never sends
                 # this to DyUI's own page (see without_native)
                 node["props"][NATIVE_KEY] = self.model_dump(mode="json", exclude_none=True)
+            if self._ref:
+                node["props"][REF_KEY] = self._ref
             return node
         props: dict[str, Any] = {}
         children: list[Any] | None = None
@@ -434,6 +449,8 @@ class Component(BaseModel, metaclass=ComponentMeta):
                 children = [_dump(c, nid, (str(i),)) for i, c in enumerate(value)]
                 continue
             props[fname] = _dump(value, nid, (fname,))
+        if self._ref:
+            props[REF_KEY] = self._ref
         node: dict[str, Any] = {"id": nid, "ui": info.render_as, "props": props}
         if children is not None:
             node["children"] = children
@@ -445,6 +462,8 @@ class Component(BaseModel, metaclass=ComponentMeta):
 
 
 NATIVE_KEY = "__native__"
+REF_KEY = "__ref__"
+"""Where a node keeps the data reference the model wrote, for the chat history."""
 
 
 def without_native(value: Any) -> Any:
@@ -565,7 +584,8 @@ def validate_component(
 
     Unknown and ``__dunder`` props are dropped, values are coerced in lax mode,
     invalid *optional* props and invalid list items are dropped and validation
-    retried. Only errors in required props fail.
+    retried. Only errors in required props fail. With ``context["data"]`` (a
+    :class:`~dyui.data.DataSets`), references are replaced by real values first.
 
     Args:
         cls: The component class.
@@ -574,6 +594,7 @@ def validate_component(
 
     Raises:
         pydantic.ValidationError: If required props are missing or invalid.
+        dyui.genui.refs.RefError: If its numbers can't be taken from the data.
     """
     fields = cls.model_fields
     payload = {
@@ -583,11 +604,21 @@ def validate_component(
     }
     last: ValidationError | None = None
     ctx = dict(context) if context else None
+    ref = None
+    if ctx and "catalog" in ctx and not ctx.get("python"):  # written by a model: it can't set props meant for Python
+        payload = {k: v for k, v in payload.items() if k not in fields or not any(isinstance(m, PyOnly) for m in fields[k].metadata)}
+        if ctx.get("data") is not None:
+            from ..genui.refs import ground
+
+            grounded = ground(cls, payload, ctx["data"])
+            payload, ref = grounded.props, grounded.ref
     token = _VALIDATION_CONTEXT.set(ctx) if ctx else None
     try:
         for _ in range(6):
             try:
-                return cls.model_validate(payload, context=ctx)
+                instance = cls.model_validate(payload, context=ctx)
+                instance._ref = ref
+                return instance
             except ValidationError as exc:
                 last = exc
                 if not _drop_invalid(cls, payload, exc):
@@ -631,6 +662,8 @@ def coerce_child(value: Any, context: Mapping[str, Any] | None) -> Component:
             return validate_component(cls, value, context)
         except ValidationError as exc:
             return Invalid(raw=to_json_text(value), error=format_errors(exc))
+        except RefError as exc:
+            return Invalid(raw=to_json_text(value), error=str(exc))
     return Invalid(raw=to_json_text(value), error="not a component")
 
 

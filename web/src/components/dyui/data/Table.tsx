@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, Minus } from "lucide-react";
 import { Bloom } from "../util/motion";
 import { arr, domainOf, fmtNum, isObj, optStr, parseNumberish, safeUrl, str } from "../util/props";
-import { Skel } from "../util/ui";
+import { Skel, SourceLine } from "../util/ui";
 import type { DyProps } from "../util/types";
 import "../styles/base.css";
 import "../styles/data.css";
@@ -161,6 +161,7 @@ export function Table({ node }: DyProps) {
           </tbody>
         </table>
       </div>
+      <SourceLine node={node} />
     </Bloom>
   );
 }

@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Bloom, useBloomDelay } from "../util/motion";
 import { useCountUp } from "../util/hooks";
 import { formatSplit, optStr, splitNumeric, str } from "../util/props";
-import { Skel } from "../util/ui";
+import { Skel, SourceLine } from "../util/ui";
 import type { DyProps } from "../util/types";
 import "../styles/base.css";
 import "../styles/data.css";
@@ -80,6 +80,7 @@ export function Stat({ node }: DyProps) {
   return (
     <Bloom className="dy-c dy-stat dy-panel" data-dy-ui="stat">
       <StatBody p={node.props} settled={node.status !== "streaming"} delay={delay} />
+      <SourceLine node={node} />
     </Bloom>
   );
 }

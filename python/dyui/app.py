@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal, Optional, Sequence, Union
 
 from .chat import Action, Chat, Feedback, File, Message, Starter, Turn, iterate
+from .data import NUMBERS, DataSets, Numbers, using_data
 from .genui import Catalog, action_text
 from .protocol.turn import drawable
 from .store import make_store, now_ms
@@ -32,6 +33,8 @@ Handler = Callable[..., Any]
 
 NAMED_ACCENTS = {"indigo", "teal", "rose", "amber", "emerald", "slate"}
 _CLAIM_TTL_S = 120.0
+_MAX_DATA_THREADS = 200          # conversations whose data stays in memory...
+_MAX_DATA_CELLS = 10_000_000     # ...and how many values they may hold together
 _ORIGIN = re.compile(r"https?://(\*\.)?[A-Za-z0-9.-]+(:\d{1,5})?")
 
 
@@ -89,6 +92,13 @@ class App:
             ``/api/protocol/``: ``True`` for pages on the same origin, or the list of
             origins whose pages may connect (e.g. ``["https://app.example.com"]``).
             To mount it inside an existing Python server instead, see :meth:`endpoint`.
+        numbers: Who supplies the numbers in charts, tables and stats that the model writes.
+            ``"python"`` (recommended): your data. The model names the data and its columns
+            (see ``chat.data``), DyUI reads the rows and does the maths, and refuses numbers
+            that the model types. ``"model"``: the model types them itself. ``"auto"``
+            (default): ``"python"`` once a conversation has data, until then ``"model"``.
+            Set ``chat.numbers`` to change it for one reply. Components your own code yields
+            aren't affected.
     """
 
     def __init__(
@@ -114,7 +124,11 @@ class App:
         csp: Union[bool, str] = True,
         remote_images: bool = True,
         protocol: Union[bool, Sequence[str]] = False,
+        numbers: Numbers = "auto",
     ) -> None:
+        if numbers not in NUMBERS:
+            raise ValueError(f"numbers must be 'auto', 'python' or 'model', not {numbers!r}")
+        self.numbers: Numbers = numbers
         self.title = title
         self.description = description
         self.welcome = welcome or "How can I help?"
@@ -154,6 +168,7 @@ class App:
         self._claims: dict[tuple[str, str], float] = {}
         self._live_messages: set[str] = set()   # assistant messages a turn is still streaming
         self._asgi: Any = None
+        self._datasets: dict[str, DataSets] = {}   # thread id -> its data, least recently used first
 
     # ------------------------------------------------------------ decorators
     def on_message(self, fn: Handler) -> Handler:
@@ -218,7 +233,7 @@ class App:
             wanted = {c if isinstance(c, str) else c.__dyui__.name for c in self.components}
             builtins = [c for c in LLM_BUILTINS if c.__dyui__.name in wanted]
             builtins += [c for c in self.components if isinstance(c, type) and c not in builtins and c not in LLM_BUILTINS]
-        return Catalog([*drawable(builtins), *self._custom])
+        return Catalog([*drawable(builtins), *self._custom], numbers=self.numbers)
 
     @property
     def render_catalog(self) -> Catalog:
@@ -269,8 +284,28 @@ class App:
     async def _messages(self, thread_id: str) -> list[dict[str, Any]]:
         return await self.store.get_messages(thread_id)
 
+    def data_of(self, thread_id: str) -> DataSets:
+        """The data of one conversation (``chat.data``), kept in memory only.
+
+        The least recently used conversations lose theirs when there are too many; a
+        reference to data that's gone is refused.
+        """
+        datasets = self._datasets.pop(thread_id, None) or DataSets(self.numbers)
+        self._datasets[thread_id] = datasets
+        size = {k: sum(len(d) * len(d.columns) for d in v.values()) for k, v in self._datasets.items()}
+        while len(size) > 1 and (len(size) > _MAX_DATA_THREADS or sum(size.values()) > _MAX_DATA_CELLS):
+            oldest = next(iter(size))
+            size.pop(oldest)
+            self._datasets.pop(oldest)
+        return datasets
+
+    def forget_data(self, thread_id: str) -> None:
+        """Drop the data of a conversation from memory (done when it's deleted)."""
+        self._datasets.pop(thread_id, None)
+
     async def _run_handler(self, turn: Turn, fn: Handler, *args: Any) -> None:
         chat: Chat = args[-1]
+        done = using_data(chat.data)
         try:
             async for item in iterate(fn, *args):
                 turn.add(item)
@@ -284,6 +319,7 @@ class App:
                                 "message_id": turn.message["id"] if turn.message else None})
             await turn.end_message("error")
         finally:
+            done()
             await chat._save_session()
 
     def _chat(self, turn: Turn, thread: dict[str, Any], messages: list[dict[str, Any]]) -> Chat:

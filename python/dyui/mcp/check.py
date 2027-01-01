@@ -75,20 +75,35 @@ def _objects(payload: str) -> Optional[list[Any]]:
     return out
 
 
-def validate_ui(payload: Union[str, dict, list], components: Optional[Sequence[str]] = None) -> dict[str, Any]:
+def _datasets(data: Optional[dict[str, Any]], rules: str) -> Any:
+    from ..data import DataSets
+
+    if data is not None and not isinstance(data, dict):
+        raise ValueError('data must be an object like {"sales": [{"month": "Jan", "revenue": 41200}]}')
+    sets = DataSets(rules if rules in ("python", "model") else "auto")  # type: ignore[arg-type]
+    for id, rows in (data or {}).items():
+        sets.add(id, rows)
+    return sets
+
+
+def validate_ui(payload: Union[str, dict, list], components: Optional[Sequence[str]] = None,
+                data: Optional[dict[str, Any]] = None, numbers: str = "auto") -> dict[str, Any]:
     """Validate model output with DyUI's own parser and validator.
 
     ``payload`` may be one ``{"ui": ...}`` object (or a list of them), JSON lines, or a whole
     model reply containing ```` ```dyui ```` fences. ``components`` restricts the allowed
-    built-ins (default: every built-in the model may use).
+    built-ins (default: every built-in the model may use). ``data`` holds the rows the payload may
+    refer to, ``{id: rows}``, as an app would register them with ``chat.data.add``; typed numbers are
+    then refused, as they are with ``numbers="python"``.
 
-    Returns ``{"ok", "components": [{"index", "ui", "ok", "error"?, "path"?}], "prose_chars",
-    "warnings"}``.
+    Returns ``{"ok", "components": [{"index", "ui", "ok", "error"?, "path"?, "props"?}], "prose_chars",
+    "warnings"}``; ``props`` are the values read from ``data``.
     """
     from ..genui import ComponentEnd, ComponentError, TextDelta, parse_text
     from ..genui.validate import ValidationFailure, render_instance, validate_instance
 
     cat = _catalog(components)
+    sets = _datasets(data, numbers)
     results: list[dict[str, Any]] = []
     warnings: list[str] = []
     prose = 0
@@ -98,19 +113,20 @@ def validate_ui(payload: Union[str, dict, list], components: Optional[Sequence[s
         for i, obj in enumerate(objs, 1):
             name = obj.get("ui") if isinstance(obj, dict) else None
             try:
-                render_instance(validate_instance(obj, cat), f"c_check{i}", obj)
-                results.append({"index": i, "ui": name, "ok": True})
+                node = render_instance(validate_instance(obj, cat, sets), f"c_check{i}", obj)
+                results.append({"index": i, "ui": name, "ok": True, **_resolved(node)})
             except ValidationFailure as f:
                 results.append({"index": i, "ui": f.component or name, "ok": False, "error": f.message, "path": f.path})
     else:
         text = str(payload)
         i = 0
-        for ev in parse_text(text, cat):
+        for ev in parse_text(text, cat, data=sets):
             if isinstance(ev, TextDelta):
                 prose += len(ev.text.strip())
             elif isinstance(ev, ComponentEnd):
                 i += 1
-                results.append({"index": i, "ui": ev.node.get("props", {}).get("__component__") or ev.node.get("ui"), "ok": True})
+                results.append({"index": i, "ui": ev.node.get("props", {}).get("__component__") or ev.node.get("ui"), "ok": True,
+                                **_resolved(ev.node)})
             elif isinstance(ev, ComponentError):
                 i += 1
                 results.append({"index": i, "ui": ev.component, "ok": False, "error": ev.error, "path": ev.path})
@@ -130,11 +146,20 @@ def validate_ui(payload: Union[str, dict, list], components: Optional[Sequence[s
             "mode": mode, "components": results, "prose_chars": prose, "warnings": warnings}
 
 
+def _resolved(node: dict[str, Any]) -> dict[str, Any]:
+    """The values a reference became, to compare with what was meant."""
+    props = node.get("props") or {}
+    return {"props": {k: v for k, v in props.items() if not k.startswith("__")}} if "__ref__" in props else {}
+
+
 def format_validation(result: dict[str, Any]) -> str:
     lines = [("OK" if result["ok"] else "PROBLEMS FOUND") + f" ({len(result['components'])} component(s))"]
     for r in result["components"]:
         if r["ok"]:
             lines.append(f"  {r['index']}. OK     {r['ui']}")
+            if r.get("props"):
+                shown = json.dumps(r["props"], ensure_ascii=False, default=str)
+                lines.append(f"            from the data: {shown if len(shown) <= 600 else shown[:600] + '…'}")
         else:
             where = f" at `{r['path']}`" if r.get("path") else ""
             lines.append(f"  {r['index']}. ERROR  {r['ui'] or '?'}{where}: {r['error']}")
@@ -271,6 +296,7 @@ try:
             cat = cat.only(*only)
         out["app_var"] = name
         out["title"] = app.title
+        out["numbers"] = app.numbers
         def fname(f):
             return getattr(f, "__name__", repr(f)) if f is not None else None
         out["handlers"] = {
@@ -371,7 +397,7 @@ def check_app(path: Union[str, Path], *, timeout: float = CHECK_TIMEOUT) -> dict
             errors.append({"kind": "no_app", "message": "Imported, but no `dyui.App` found at module level. "
                                                         "Create one with `app = dyui.App(...)`."})
         else:
-            for k in ("app_var", "title", "handlers", "custom_components", "catalog", "tokens_fence"):
+            for k in ("app_var", "title", "numbers", "handlers", "custom_components", "catalog", "tokens_fence"):
                 report[k] = probe.get(k)
             if not probe["handlers"]["on_message"]:
                 errors.append({"kind": "no_on_message", "message": "No `@app.on_message` handler: the app cannot reply."})
@@ -407,6 +433,10 @@ def format_check(report: dict[str, Any]) -> str:
                 ok = sum(1 for r in c["example_results"] if r["ok"])
                 out.append(f"  - {c['name']} ({c['class']}): {ok}/{c['examples']} examples valid"
                            + ("" if c["llm"] else ", hidden from the model"))
+        out.append({"python": "Numbers: from chat.data; the model can't type them (numbers=\"python\")",
+                    "model": "Numbers: typed by the model (numbers=\"model\")"}.get(
+                       report.get("numbers") or "", "Numbers: from chat.data once a conversation has some, typed by the model "
+                       "until then (numbers=\"auto\"; \"python\" is recommended)"))
         out.append(f"Catalog ({len(report['catalog'])}): {', '.join(report['catalog'])}")
         out.append(f"Catalog prompt: ~{report['tokens_fence']} tokens (fence mode)")
     for e in report["errors"]:

@@ -3,11 +3,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from dyui.genui import Catalog
+
 PLACEHOLDER = "{dyui_components}"
 
 
-def catalog_prompt(components: Any, mode: str = "fence") -> str:
+def catalog_prompt(components: Any, mode: str = "fence", data: Any = None) -> str:
     """``components.prompt(mode=...)``, falling back to ``.prompt()`` if ``mode`` isn't accepted."""
+    if data is not None and isinstance(components, Catalog):
+        return components.prompt(mode, data=data)  # type: ignore[arg-type]
     if not hasattr(components, "prompt"):
         return str(components)
     if mode == "fence":
@@ -18,7 +22,7 @@ def catalog_prompt(components: Any, mode: str = "fence") -> str:
         return components.prompt()
 
 
-def build_system(system: str | None, components: Any = None, mode: str = "fence") -> str | None:
+def build_system(system: str | None, components: Any = None, mode: str = "fence", data: Any = None) -> str | None:
     """Merge ``system`` with ``components.prompt()``.
 
     * ``{dyui_components}`` in ``system`` is replaced by the catalog prompt;
@@ -27,7 +31,7 @@ def build_system(system: str | None, components: Any = None, mode: str = "fence"
     """
     if components is None:
         return system
-    prompt = catalog_prompt(components, mode)
+    prompt = catalog_prompt(components, mode, data)
     if system is None or not system.strip():
         return prompt
     if PLACEHOLDER in system:

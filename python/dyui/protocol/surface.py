@@ -7,8 +7,9 @@ from typing import Any, Mapping, Optional
 from pydantic import ValidationError
 
 from ..chat import Action, find_node, is_forged, top_level_node, trusted_action_data
+from ..data import DataSets
 from ..genui import Catalog, catalog as builtin_catalog
-from ..ui.base import format_errors, new_id, validate_component
+from ..ui.base import REF_KEY, format_errors, new_id, validate_component
 from ..ui.registry import builtin
 from .messages import _ID, ProtocolError, Renderer, Request, parse_request
 from .turn import ProtocolTurn
@@ -19,8 +20,13 @@ __all__ = ["Surface"]
 class _Host:
     """The little of ``App`` a turn needs."""
 
-    def __init__(self, catalog: Catalog) -> None:
+    def __init__(self, catalog: Catalog, data: DataSets) -> None:
         self.untrusted_catalog = catalog
+        self._data = data
+        self.numbers = data.numbers
+
+    def data_of(self, thread_id: str) -> DataSets:
+        return self._data
 
 
 class _Outbox(list):
@@ -39,6 +45,9 @@ class Surface:
         catalog: The components a *model* may use (default: every built-in). Pass the
             same catalog's ``prompt()`` to your model.
         renderer: What the app can draw (``Request.renderer``).
+        data: The rows that model-written components may refer to
+            (``dyui.DataSets("python")``, then ``.add("sales", rows)``). Pass the same
+            object to your model's ``prompt(data=...)``.
 
     Example:
         >>> from dyui import ui
@@ -49,13 +58,14 @@ class Surface:
     """
 
     def __init__(self, id: Optional[str] = None, *, catalog: Optional[Catalog] = None,
-                 renderer: Renderer = Renderer()) -> None:
+                 renderer: Renderer = Renderer(), data: Optional[DataSets] = None) -> None:
+        self.data = data if data is not None else DataSets("model")
         cat = catalog if catalog is not None else builtin_catalog()
         if renderer.components is not None:
-            cat = Catalog(c for c in cat if not c.__dyui__.builtin or c.__dyui__.name in renderer.components)
+            cat = cat.without(*(c for c in cat if c.__dyui__.builtin and c.__dyui__.name not in renderer.components))
         self.catalog = cat
         self._out = _Outbox()
-        self._turn = ProtocolTurn(_Host(cat), {"id": ""}, self._out, renderer)
+        self._turn = ProtocolTurn(_Host(cat, self.data), {"id": ""}, self._out, renderer)
         if id is not None and not _ID.fullmatch(id):
             raise ValueError("a surface id may hold letters, digits and _ . : - (at most 128)")
         self._id = id or new_id("s")
@@ -107,10 +117,12 @@ class Surface:
             raise ProtocolError(f"{node['ui']} has no prop {unknown[0]!r} to patch")
         if node["ui"] == "stat" and "delta" in props:
             props.setdefault("trend", None)  # a new delta means a newly inferred trend
+        if node["props"].pop(REF_KEY, None) and "source" in node["props"]:
+            props.setdefault("source", None)  # your values now, not the ones it describes
         current = {k: v for k, v in node["props"].items() if not k.startswith("__")}
         merged = {k: v for k, v in {**current, **props}.items() if v is not None}
         try:
-            fresh = validate_component(cls, merged, {"catalog": self.catalog}).to_node(id)["props"]
+            fresh = validate_component(cls, merged, {"catalog": self.catalog, "python": True}).to_node(id)["props"]
         except ValidationError as exc:
             raise ProtocolError(f"invalid props for {node['ui']}: {format_errors(exc)}") from None
         dropped = [k for k, v in props.items() if v is not None and k not in fresh]
@@ -194,9 +206,9 @@ class Surface:
 
     @classmethod
     def load(cls, state: Mapping[str, Any], *, catalog: Optional[Catalog] = None,
-             renderer: Renderer = Renderer()) -> "Surface":
+             renderer: Renderer = Renderer(), data: Optional[DataSets] = None) -> "Surface":
         """Bring back a surface saved with :meth:`dump`."""
-        surface = cls(state["id"], catalog=catalog, renderer=renderer)
+        surface = cls(state["id"], catalog=catalog, renderer=renderer, data=data)
         message = surface._open()
         message["parts"], message["status"] = list(state["parts"]), state.get("status", "done")
         surface._out.clear()  # the app already has it

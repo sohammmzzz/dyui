@@ -7,6 +7,8 @@ import logging
 import os
 from typing import Any, AsyncIterator
 
+from dyui.data import current_data
+from dyui.genui import Catalog
 from dyui.parts import Reasoning
 
 from ._errors import MissingAPIKeyError, missing_sdk
@@ -22,6 +24,42 @@ TOOL_RESULT = (
     "Rendered and shown to the user. Do not render it again. Continue your reply in plain text: "
     "say what it shows and the key takeaway (don't repeat the raw data), or render another component."
 )
+# A component whose reference didn't resolve. It isn't shown while the model can still fix it.
+TOOL_ERROR = "Not shown: {error}. Call the tool again with this fixed, or answer in plain text."
+
+
+class _Judge:
+    """Checks render calls against the conversation's data before they're shown.
+
+    Only for apps where numbers come from data; otherwise every call is passed on unchecked,
+    and the chat shows its own error for a bad one.
+    """
+
+    def __init__(self, components: Any, data: Any) -> None:
+        self.components = components if data is not None and data.active and hasattr(components, "validate") else None
+        self.data = data
+        self.last_round = False
+
+    def __call__(self, node: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str]:
+        """``(what to show, what to tell the model)``."""
+        if node is None or self.components is None:
+            return node, TOOL_RESULT
+        from ..genui.refs import nested_errors, shown_values
+        from ..genui.validate import ValidationFailure, validate_instance
+
+        try:
+            instance = validate_instance(node, self.components, self.data)
+        except ValidationFailure as failure:
+            return (node if self.last_round else None), TOOL_ERROR.format(error=failure.message)
+        inside = next(nested_errors(instance), None)
+        if inside:
+            return (node if self.last_round else None), TOOL_ERROR.format(error=inside)
+        ref = instance._ref or {}
+        source = self.data.get(ref.get("data")) if isinstance(ref.get("data"), str) else None
+        if source is not None and not source.sample:  # its values are kept from the model
+            return node, TOOL_RESULT
+        values = shown_values(instance.to_node("c_shown")) if type(instance).__dyui__.builtin else None
+        return node, TOOL_RESULT + (f" Values shown: {values}" if values else "")
 
 
 # ---------------------------------------------------------------- clients
@@ -89,7 +127,9 @@ def _reasoning_of(delta: Any) -> str | None:
     return None
 
 
-def _tool_schemas(components: Any, provider: str) -> list[dict[str, Any]]:
+def _tool_schemas(components: Any, provider: str, data: Any = None) -> list[dict[str, Any]]:
+    if data is not None and isinstance(components, Catalog):
+        return components.tool_schemas(provider, data=data)  # type: ignore[arg-type]
     try:
         return list(components.tool_schemas(provider))
     except TypeError:
@@ -195,16 +235,19 @@ async def _aclose(resp: Any) -> None:
 async def _stream_openai(client: Any, model: str, messages: list[Any], system: str | None,
                          kwargs: dict[str, Any], tools: list[dict[str, Any]] | None = None,
                          max_rounds: int = 1,
-                         retries: int = DEFAULT_RATE_LIMIT_RETRIES) -> AsyncIterator[Any]:
+                         retries: int = DEFAULT_RATE_LIMIT_RETRIES,
+                         judge: _Judge = _Judge(None, None)) -> AsyncIterator[Any]:
     payload = to_openai_messages(messages, system)
     params = dict(kwargs)
     if tools:
         params["tools"] = tools
-    for _ in range(max(1, max_rounds)):
+    for turn in range(max(1, max_rounds)):
+        judge.last_round = turn == max(1, max_rounds) - 1
         resp = await _create_openai(client, retries, model=model, messages=payload, stream=True, **params)
         text_parts: list[str] = []
         calls: dict[int, dict[str, Any]] = {}
         done: set[int] = set()
+        results: dict[int, str] = {}
         try:
             async for chunk in resp:
                 choices = getattr(chunk, "choices", None)
@@ -226,7 +269,7 @@ async def _stream_openai(client: Any, model: str, messages: list[Any], system: s
                     # a new index means every earlier call is complete: render it now
                     for prev in sorted(i for i in calls if i < idx and i not in done):
                         done.add(prev)
-                        node = _finish_openai_call(calls[prev])
+                        node, results[prev] = judge(_finish_openai_call(calls[prev]))
                         if node:
                             yield node
                     c = calls.setdefault(idx, {"id": None, "name": "", "args": ""})
@@ -242,7 +285,7 @@ async def _stream_openai(client: Any, model: str, messages: list[Any], system: s
             await _aclose(resp)
         for idx in sorted(calls):
             if idx not in done:
-                node = _finish_openai_call(calls[idx])
+                node, results[idx] = judge(_finish_openai_call(calls[idx]))
                 if node:
                     yield node
         if not calls:
@@ -260,8 +303,8 @@ async def _stream_openai(client: Any, model: str, messages: list[Any], system: s
             "tool_calls": [{"id": c["id"], "type": "function",
                             "function": {"name": c["name"], "arguments": c["args"] or "{}"}} for c in ordered],
         })
-        for c in ordered:
-            payload.append({"role": "tool", "tool_call_id": c["id"], "content": TOOL_RESULT})
+        for idx, c in zip(sorted(calls), ordered):
+            payload.append({"role": "tool", "tool_call_id": c["id"], "content": results[idx]})
 
 
 def _finish_openai_call(c: dict[str, Any]) -> dict[str, Any] | None:
@@ -273,7 +316,8 @@ def _finish_openai_call(c: dict[str, Any]) -> dict[str, Any] | None:
 async def _stream_anthropic(client: Any, model: str, messages: list[Any], system: str | None,
                             kwargs: dict[str, Any], tools: list[dict[str, Any]] | None = None,
                             max_rounds: int = 1,
-                            retries: int = DEFAULT_RATE_LIMIT_RETRIES) -> AsyncIterator[Any]:
+                            retries: int = DEFAULT_RATE_LIMIT_RETRIES,
+                            judge: _Judge = _Judge(None, None)) -> AsyncIterator[Any]:
     sys_text, rest = split_system(messages, system)
     params: dict[str, Any] = dict(kwargs)
     params.setdefault("max_tokens", DEFAULT_ANTHROPIC_MAX_TOKENS)
@@ -282,7 +326,8 @@ async def _stream_anthropic(client: Any, model: str, messages: list[Any], system
     if tools:
         params["tools"] = tools
     payload = to_anthropic_messages(rest)
-    for _ in range(max(1, max_rounds)):
+    for turn in range(max(1, max_rounds)):
+        judge.last_round = turn == max(1, max_rounds) - 1
         blocks: dict[int, dict[str, Any]] = {}
         order: list[int] = []
         events = _anthropic_events(client, retries, model=model, messages=payload, **params)
@@ -317,7 +362,7 @@ async def _stream_anthropic(client: Any, model: str, messages: list[Any], system
                 elif etype == "content_block_stop":
                     b = blocks.get(idx)
                     if b and b["kind"] == "tool_use" and b["name"].startswith(RENDER_PREFIX):
-                        node = _render_node(b["name"], b["json"])
+                        node, b["result"] = judge(_render_node(b["name"], b["json"]))
                         if node:
                             yield node
         finally:
@@ -344,7 +389,7 @@ async def _stream_anthropic(client: Any, model: str, messages: list[Any], system
                 content.append({"type": "tool_use", "id": b["id"], "name": b["name"], "input": inp})
         payload.append({"role": "assistant", "content": content})
         payload.append({"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": b["id"], "content": TOOL_RESULT} for b in tool_blocks]})
+            {"type": "tool_result", "tool_use_id": b["id"], "content": b.get("result", TOOL_RESULT)} for b in tool_blocks]})
 
 
 async def stream(
@@ -354,6 +399,7 @@ async def stream(
     system: str | None = None,
     components: Any = None,
     ui_mode: str = "fence",
+    data: Any = None,
     max_tool_rounds: int = 8,
     rate_limit_retries: int = DEFAULT_RATE_LIMIT_RETRIES,
     base_url: str | None = None,
@@ -371,6 +417,8 @@ async def stream(
     ``ui_mode="tools"``: one ``render_<name>`` tool per component (strict schemas via
     ``components.tool_schemas``); dyui runs the tool loop (at most ``max_tool_rounds``
     requests) and yields each completed call as a ``{"ui": name, ...props}`` dict.
+    Where numbers come from data, a call that doesn't fit the data goes back to the model
+    with the reason instead of being shown.
     A caller-supplied ``tools=`` list is merged; if the model calls one of those tools
     the loop stops (custom tools need their own loop).
 
@@ -378,26 +426,30 @@ async def stream(
     times, waiting for the provider's ``Retry-After`` (or 2s, 4s, 8s...). Waits over a
     minute (daily quotas) are not retried. Set ``rate_limit_retries=0`` to disable.
 
+    ``data`` is the :class:`dyui.DataSets` the model may refer to. Inside a DyUI handler
+    that is ``chat.data`` already, so you only pass it elsewhere.
+
     ``client`` lets you pass a pre-built async SDK client. Extra kwargs go to the SDK.
     """
     if ui_mode not in ("fence", "tools"):
         raise ValueError(f"ui_mode must be 'fence' or 'tools', got {ui_mode!r}")
     provider, model_id = parse_model(model)
+    data = data if data is not None else current_data()
     tools: list[dict[str, Any]] | None = None
     rounds = 1
     if ui_mode == "tools":
         if components is None:
             raise ValueError("ui_mode='tools' needs components=<catalog>.")
         kind = "anthropic" if provider.sdk == "anthropic" else "openai"
-        tools = _tool_schemas(components, kind) + list(kwargs.pop("tools", None) or [])
+        tools = _tool_schemas(components, kind, data) + list(kwargs.pop("tools", None) or [])
         rounds = max_tool_rounds
-    full_system = build_system(system, components, ui_mode)
+    full_system = build_system(system, components, ui_mode, data)
     if client is None:
         maker = _make_openai_client if provider.sdk == "openai" else _make_anthropic_client
         client = maker(provider, base_url, api_key)
     impl = _stream_openai if provider.sdk == "openai" else _stream_anthropic
     async for part in impl(client, model_id, list(messages), full_system, kwargs, tools, rounds,
-                           max(0, rate_limit_retries)):
+                           max(0, rate_limit_retries), _Judge(components if tools else None, data)):
         yield part
 
 

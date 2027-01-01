@@ -4,6 +4,7 @@ import { ease } from "../../../lib/motion";
 import { Bloom, useBloomDelay } from "../util/motion";
 import { useCountUp } from "../util/hooks";
 import { fmtNum, num, optStr } from "../util/props";
+import { SourceLine } from "../util/ui";
 import type { DyProps } from "../util/types";
 import "../styles/data.css";
 
@@ -55,6 +56,7 @@ export function Progress({ node }: DyProps) {
           />
         )}
       </div>
+      <SourceLine node={node} />
     </Bloom>
   );
 }

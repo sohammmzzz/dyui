@@ -7,7 +7,7 @@ from typing import Annotated, Any, Optional, Union
 from pydantic import BeforeValidator, field_validator, model_validator
 
 from .base import Component, Model
-from .types import TS, Scalar, lax_enum
+from .types import TS, PyOnly, Scalar, lax_enum
 
 __all__ = [
     "Table",
@@ -23,6 +23,11 @@ __all__ = [
     "TimelineItem",
     "Json",
 ]
+
+
+# What the numbers are, in a small line under the component. DyUI writes it for values it read
+# from data; your own code can set it too. The model can't.
+Source = Annotated[Optional[str], PyOnly()]
 
 
 def _scalarize(value: Any) -> Any:
@@ -63,6 +68,7 @@ class Table(Component):
     columns: list[str]
     rows: Annotated[list[list[Cell]], TS("(string|number)[][]")]
     caption: Optional[str] = None
+    source: Source = None
 
     @model_validator(mode="before")
     @classmethod
@@ -107,6 +113,7 @@ class Stat(Component):
     delta: Optional[str] = None
     trend: Optional[Trend] = None
     help: Optional[str] = None
+    source: Source = None
 
     @model_validator(mode="after")
     def _trend(self) -> "Stat":
@@ -147,6 +154,7 @@ class Stats(Component):
     examples = [{"items": [{"label": "Orders", "value": 1284}, {"label": "Churn", "value": "2.1%", "delta": "-0.4pt"}]}]
 
     items: Annotated[list[StatItem], TS("stat[]")]
+    source: Source = None
 
     @field_validator("items", mode="before")
     @classmethod
@@ -180,6 +188,7 @@ class KeyValue(Component):
     examples = [{"items": [{"key": "Status", "value": "Open"}, {"key": "Owner", "value": "Ana"}]}]
 
     items: list[KeyValueItem]
+    source: Source = None
 
     @model_validator(mode="before")
     @classmethod
@@ -244,6 +253,7 @@ class Chart(Component):
     title: Optional[str] = None
     unit: Optional[str] = None
     stacked: Optional[bool] = None
+    source: Source = None
 
     @model_validator(mode="before")
     @classmethod
@@ -297,6 +307,7 @@ class Progress(Component):
     value: Annotated[float, BeforeValidator(_percent)]
     max: float = 100
     label: Optional[str] = None
+    source: Source = None
 
 
 class TimelineItem(Model):

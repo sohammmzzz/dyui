@@ -27,6 +27,7 @@ from .genui import (
     serialize_history,
 )
 from ._jsonsafe import finite
+from .data import DataSets, Numbers
 from .parts import Reasoning
 from .store.base import now_ms
 from .ui.base import Component, new_id
@@ -35,6 +36,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from .app import App
 
 log = logging.getLogger("dyui")
+
+_DATA_USED = "__dyui_data__"
 
 __all__ = ["Message", "File", "Action", "Feedback", "Starter", "Chat", "Step"]
 
@@ -144,6 +147,15 @@ class Turn:
         self._used_ids: set[str] = set()
         self._started = 0.0
         self._reasoning_started: Optional[float] = None
+        self._data: Optional[tuple[str, DataSets]] = None
+
+    @property
+    def data(self) -> DataSets:
+        """The data of the conversation this turn belongs to."""
+        key = self.thread["id"]
+        if self._data is None or self._data[0] != key:
+            self._data = (key, self.app.data_of(key).for_reply(getattr(self.app, "numbers", "model")))
+        return self._data[1]
 
     # ---- events
     def emit(self, event: str, data: Any) -> None:
@@ -154,7 +166,7 @@ class Turn:
         if self.message is None:
             self.message = {"id": new_id("m"), "role": "assistant", "created_at": now_ms(), "parts": [], "status": "streaming"}
             self._started = time.monotonic()
-            self._parser = FenceParser(self.app.untrusted_catalog, used_ids=self._used_ids)
+            self._parser = self._new_parser()
             self.emit("message_start", {"id": self.message["id"], "role": "assistant", "created_at": self.message["created_at"]})
             live = getattr(self.app, "_live_messages", None)
             if live is not None:
@@ -240,6 +252,9 @@ class Turn:
         self._reasoning_started = None
 
     # ---- parser
+    def _new_parser(self) -> FenceParser:
+        return FenceParser(self.app.untrusted_catalog, used_ids=self._used_ids, data=self.data)
+
     def _apply(self, events: list[Any]) -> None:
         for ev in events:
             if isinstance(ev, TextDelta):
@@ -247,12 +262,21 @@ class Turn:
             elif isinstance(ev, (ComponentStart, ComponentUpdate, ComponentEnd)):
                 self.upsert_node(ev.node)
             elif isinstance(ev, ComponentError):
+                self._explain(ev.error)
                 self.upsert_node(ev.node())
+
+    def _explain(self, error: str) -> None:
+        """Tell the developer when the model was never told where numbers come from."""
+        if "numbers must come from the data" in error and len(self.data) and not self.data.taught:
+            self.data.taught = True  # once per reply
+            log.warning("dyui: the model typed numbers that are only accepted from chat.data, but its prompt never "
+                        "described that data. Register it before you call the model, and build the prompt inside the "
+                        "handler: components=app.catalog, or app.catalog.prompt() with your own SDK.")
 
     def _flush_parser(self) -> None:
         if self._parser is not None:
             self._apply(self._parser.close())
-            self._parser = FenceParser(self.app.untrusted_catalog, used_ids=self._used_ids)
+            self._parser = self._new_parser()
 
     # ---- items yielded by handlers
     def add(self, item: Any) -> Optional[dict[str, Any]]:
@@ -278,7 +302,7 @@ class Turn:
         if isinstance(item, Component):
             node = item.to_node()
         elif isinstance(item, dict) and "ui" in item:
-            node = self.app.untrusted_catalog.validate(item)
+            node = self.app.untrusted_catalog.validate(item, data=self.data)
         else:
             log.warning("dyui: don't know how to render %r; showing it as text", type(item).__name__)
             self._text(str(item))
@@ -486,6 +510,10 @@ class Chat:
         thread_id: The conversation id.
         user_id: The anonymous browser identity (``dyui_uid`` cookie).
         session: Per-conversation scratch state, persisted with the thread (JSON-serializable).
+        data: The rows the model may show in this conversation, by id
+            (:class:`~dyui.data.DataSets`). Register them with ``chat.data.add("sales", rows)``
+            before you call the model. Kept in memory until you replace them or the server
+            restarts; never written to the database.
     """
 
     def __init__(self, app: "App", thread: dict[str, Any], turn: Turn, messages: list[dict[str, Any]]) -> None:
@@ -496,6 +524,22 @@ class Chat:
         self.thread_id: str = thread["id"]
         self.user_id: str = thread.get("user_id", "")
         self.session: dict[str, Any] = dict(thread.get("session") or {})
+        self.data: DataSets = turn.data
+        if self.session.pop(_DATA_USED, False):
+            self.data.used = True
+
+    @property
+    def numbers(self) -> Numbers:
+        """Who supplies the numbers of model-written components in this reply.
+
+        Starts as the app's ``numbers`` setting. Set it before you call the model, for
+        example ``chat.numbers = "model"`` when a large model answers.
+        """
+        return self.data.numbers
+
+    @numbers.setter
+    def numbers(self, value: Numbers) -> None:
+        self.data.numbers = value
 
     @property
     def messages(self) -> list[dict[str, Any]]:
@@ -556,11 +600,14 @@ class Chat:
         self._turn.emit("title", {"thread_id": self.thread_id, "title": title})
 
     async def _save_session(self) -> None:
-        await self._app.store.update_thread(self.thread_id, session=self.session)
+        # Remembered with the conversation, so that after a restart (the rows are gone)
+        # it doesn't fall back to numbers the model typed.
+        session = {**self.session, _DATA_USED: True} if self.data.used else dict(self.session)
+        await self._app.store.update_thread(self.thread_id, session=session)
         # Later handlers in the same request (e.g. on_message right after
         # on_chat_start) build their Chat from this same thread dict: keep it current
         # so they don't start from a stale session and overwrite what was saved.
-        self._thread["session"] = dict(self.session)
+        self._thread["session"] = session
 
 
 async def iterate(fn: Callable[..., Any], *args: Any) -> AsyncIterator[Any]:

@@ -232,6 +232,46 @@ def _constructor(cls: type) -> str:
     return f"ui.{cls.__name__}({', '.join(head + rest)})" if info.builtin else f"{cls.__name__}({', '.join(head + rest)})"
 
 
+# ------------------------------------------------------------------ data references
+_SAMPLE_ROWS = [
+    {"month": "Jan", "region": "EU", "revenue": 41200, "target": 50000}, {"month": "Jan", "region": "US", "revenue": 58800, "target": 60000},
+    {"month": "Feb", "region": "EU", "revenue": 43900, "target": 50000}, {"month": "Feb", "region": "US", "revenue": 61400, "target": 60000},
+]
+_REFERENCES: dict[str, dict[str, Any]] = {
+    "chart": {"kind": "bar", "title": "Revenue by month", "data": "sales", "x": "month", "y": "revenue", "op": "sum"},
+    "table": {"data": "sales", "columns": ["region", "revenue"], "op": "sum", "sort": "-revenue"},
+    "stat": {"label": "February revenue", "data": "sales", "value": "revenue", "op": "sum", "where": {"month": "Feb"}, "vs": {"month": "Jan"}},
+    "stats": {"items": [{"label": "Revenue", "data": "sales", "value": "revenue", "op": "sum"},
+                        {"label": "Best month", "data": "sales", "value": "revenue", "op": "max"}]},
+    "keyvalue": {"data": "sales", "where": {"month": "Jan", "region": "EU"}, "columns": ["region", "revenue"]},
+    "progress": {"label": "Revenue against target", "data": "sales", "value": "revenue", "max": "target", "op": "sum"},
+    "json": {"data": "sales", "where": {"region": "EU"}},
+}
+
+
+def data_reference(cls: type) -> Optional[dict[str, Any]]:
+    """How the model writes this component when its numbers come from ``chat.data``.
+
+    ``None`` for components without numbers of their own. The example is resolved against
+    sample rows first, so what's shown works.
+    """
+    from ..data import DataSets
+    from ..genui.catalog import Catalog
+    from ..genui.prompt import _reference_signature
+
+    name = cls.__dyui__.name
+    if not cls.__dyui__.builtin or name not in _REFERENCES:
+        return None
+    data = DataSets("python")
+    data.add("sales", _SAMPLE_ROWS, units={"revenue": "$", "target": "$"})
+    example = {"ui": name, **_REFERENCES[name]}
+    node = Catalog([cls]).validate(example, id="c_example", data=data)
+    if node.get("status") == "error":  # pragma: no cover - a test resolves every one
+        raise ValueError(f"the reference example for {name!r} doesn't resolve: {node['props']['error']}")
+    props = {k: v for k, v in node["props"].items() if not k.startswith("__")}
+    return {"signature": _reference_signature(cls, DataSets("python")).split(" — ")[0], "example": example, "props": props}
+
+
 # ------------------------------------------------------------------ records
 def component_record(cls: type) -> dict[str, Any]:
     """The docs-site record (``docs/src/data/components.json``) for one built-in."""
@@ -249,6 +289,7 @@ def component_record(cls: type) -> dict[str, Any]:
         "fields": fields(cls),
         "python": python_examples(cls),
         "llm_examples": [dict(e) for e in info.examples],
+        **({"reference": ref} if (ref := data_reference(cls)) else {}),
     }
 
 
@@ -283,6 +324,14 @@ def component_detail(cls: type) -> dict[str, Any]:
     }
     if info.hint:
         out["hint"] = info.hint
+    ref = data_reference(cls)
+    if ref:
+        out["with_data"] = {
+            "when": 'App(numbers="python"), or once the conversation has chat.data: the model names the data instead '
+                    "of typing numbers. See read_doc('concepts/data').",
+            "prompt_line": ref["signature"],
+            "example": json.dumps(ref["example"], ensure_ascii=False, separators=(",", ":")),
+        }
     if info.name in ACTIONS:
         out["action"] = ACTIONS[info.name]
     return out
@@ -299,6 +348,10 @@ def component_markdown(cls: type) -> str:
     out += ["", "## Python", "", "```python", d["constructor"], *d["python_examples"], "```"]
     if d["llm_fence"]:
         out += ["", "## What the model writes", "", d["llm_fence"]]
+    if "with_data" in d:
+        w = d["with_data"]
+        out += ["", "## When numbers come from data", "", w["when"], "", "```dyui", w["example"], "```", "",
+                "```text", w["prompt_line"], "```"]
     if d["offered_to_model"]:
         out += ["", "## Prompt line", "", "```text", d["prompt_line"], "```"]
     out += ["", "## Props", "", "| prop | type | required | default | description |", "|---|---|---|---|---|"]

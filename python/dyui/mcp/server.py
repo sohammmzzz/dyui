@@ -97,7 +97,7 @@ _TOOL_GUIDE = """\
 | `list_docs()` / `read_doc(slug)` / `search_docs(query)` | read the docs of the installed version, offline |
 | `list_components()` / `get_component(name)` | exact props, types, defaults, JSON schema, Python and model examples, actions |
 | `list_examples()` / `get_example(name)` / `get_template(name)` | complete runnable apps and the `dyui new` templates |
-| `validate_ui(payload)` | check a `{"ui": ...}` object, JSON lines or a whole reply with ```dyui fences |
+| `validate_ui(payload, data)` | check a `{"ui": ...}` object, JSON lines or a whole reply with ```dyui fences; with `data`, resolve references and show the values |
 | `check_app(path)` | import an app in a subprocess: errors, handlers, components, catalog, common mistakes |
 | `catalog_prompt(path, only)` | the exact "UI components" section the model receives |
 
@@ -291,16 +291,19 @@ def get_template(name: str) -> str:
 
 
 @_safe
-def validate_ui(payload: Union[str, dict[str, Any], list[Any]], components: Optional[list[str]] = None) -> str:
+def validate_ui(payload: Union[str, dict[str, Any], list[Any]], components: Optional[list[str]] = None,
+                data: Optional[dict[str, Any]] = None, numbers: str = "auto") -> str:
     """Run DyUI's real parser and validator on model output: one {"ui": ...} object, a JSON list, JSON lines,
     or a whole reply with ```dyui fences. Reports OK or the failing prop per component. components optionally
-    limits the allowed built-ins."""
+    limits the allowed built-ins. data holds the rows that references may use, {"sales": [{"month": "Jan",
+    "revenue": 41200}]}: each {"data": "sales", ...} component is then resolved and its real values are shown.
+    numbers="python" refuses numbers the model typed (the default once there is data)."""
     from .check import format_validation, validate_ui as run
 
     if isinstance(payload, (dict, list)):
-        result = run(payload, _names(components))
+        result = run(payload, _names(components), data, numbers)
     else:
-        result = run(str(payload), _names(components))
+        result = run(str(payload), _names(components), data, numbers)
     return format_validation(result) + "\n\n" + json.dumps(result, ensure_ascii=False)
 
 

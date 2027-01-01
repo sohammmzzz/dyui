@@ -86,6 +86,11 @@
 .dy-table td a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dy-table-neg { color: var(--dy-danger); }
 
+/* ---------- source line: what the numbers are (chart, table, stat, stats, keyvalue, progress) ---------- */
+.dy-source { margin-top: 10px; font-size: 12px; line-height: 1.45; color: var(--dy-text-faint); overflow-wrap: anywhere; }
+.dy-table > .dy-source, .dy-stats > .dy-source { margin: 0; padding: 9px 16px 10px; border-top: 1px solid var(--dy-border); }
+.dy-kv > .dy-source { margin: 0; padding: 9px 0 11px; border-top: 1px solid var(--dy-border); }
+
 /* ---------- stat & stats ---------- */
 .dy-stat {
   position: relative;

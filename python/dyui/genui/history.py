@@ -12,6 +12,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 __all__ = ["serialize_history", "action_text", "node_source", "message_llm_text"]
 
+_REF = "__ref__"
 _SKIP_UI = frozenset({"html", "invalid"})
 
 
@@ -50,6 +51,8 @@ def node_source(node: Mapping[str, Any]) -> Optional[dict[str, Any]]:
     if not isinstance(ui, str) or ui in _SKIP_UI or node.get("status") == "error":
         return None
     props = node.get("props") or {}
+    if isinstance(props.get(_REF), Mapping):  # its values came from data: show the reference, not numbers to copy
+        return dict(props[_REF])
     out: dict[str, Any] = {"ui": ui}
     for key, value in props.items():
         if str(key).startswith("__"):

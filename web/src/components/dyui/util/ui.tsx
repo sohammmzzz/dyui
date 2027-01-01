@@ -3,12 +3,18 @@ import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNo
 import { motion } from "motion/react";
 import { Check, LoaderCircle } from "lucide-react";
 import { dur, ease } from "../../../lib/motion";
-import { cx } from "./props";
+import { cx, optStr } from "./props";
 import { PopPresence } from "./env";
 import "../styles/base.css";
 
 export function Skel({ w, h, className, round, style }: { w?: number | string; h?: number | string; className?: string; round?: boolean; style?: CSSProperties }) {
   return <span aria-hidden className={cx("dy-skel", round && "dy-skel--round", className)} style={{ width: w, height: h, ...style }} />;
+}
+
+/** What a component's numbers are: the data they were read from and what was computed. */
+export function SourceLine({ node }: { node: { props: Record<string, any>; status?: string } }) {
+  const source = node.status === "streaming" ? undefined : optStr(node.props.source);
+  return source ? <div className="dy-source dy-a-fade">{source}</div> : null;
 }
 
 /** A few lines of text skeleton with natural, varied widths. */

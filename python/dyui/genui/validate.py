@@ -15,8 +15,10 @@ from .._jsonsafe import MAX_DEPTH, finite, has_nonfinite, too_deep
 from ..ui.base import Component, format_errors, invalid_node, validate_component
 from ..ui.types import is_safe_url, to_json_text
 from .partial_json import JSONObject, PartialStr
+from .refs import RefError, holds_back, preview
 
 if TYPE_CHECKING:  # pragma: no cover
+    from ..data import DataSets
     from .catalog import Catalog
 
 __all__ = [
@@ -72,8 +74,14 @@ def _shallow_raw(obj: Any) -> str:
     return "[…]" if isinstance(obj, (list, tuple)) else repr(obj)[:200]
 
 
-def validate_instance(obj: Any, catalog: "Catalog") -> Component:
+def validate_instance(obj: Any, catalog: "Catalog", data: Optional["DataSets"] = None) -> Component:
     """Validate one LLM component object and return the component instance.
+
+    Args:
+        obj: The decoded ``{"ui": ..., ...props}`` object.
+        catalog: The components the model may use.
+        data: The conversation's data. References to it are replaced by real values, and
+            where numbers must come from it, typed ones are refused.
 
     Raises:
         ValidationFailure: If the object is not a valid component.
@@ -82,12 +90,14 @@ def validate_instance(obj: Any, catalog: "Catalog") -> Component:
         name = obj.get("ui") if isinstance(obj, Mapping) and isinstance(obj.get("ui"), str) else None
         raise ValidationFailure(f"component is nested too deeply (more than {MAX_DEPTH} levels)",
                                 component=name, raw=_shallow_raw(obj))
-    cls, data = _check(obj, catalog)
-    if has_nonfinite(data):
+    cls, props = _check(obj, catalog)
+    if has_nonfinite(props):
         raise ValidationFailure("numbers must be finite (NaN / Infinity aren't valid JSON)",
                                 component=cls.__dyui__.name, raw=to_json_text(finite(obj)))
     try:
-        return validate_component(cls, data, {"catalog": catalog})
+        return validate_component(cls, props, {"catalog": catalog, "data": data})
+    except RefError as exc:
+        raise ValidationFailure(str(exc), component=cls.__dyui__.name, path=exc.path, raw=to_json_text(obj)) from None
     except RecursionError:  # pragma: no cover - guarded by too_deep(); belt and braces
         raise ValidationFailure("component is nested too deeply", component=cls.__dyui__.name) from None
     except ValidationError as exc:
@@ -130,18 +140,19 @@ def component_source(instance: Component) -> Optional[dict[str, Any]]:
     return {"ui": info.name, **props}
 
 
-def validate_node(obj: Any, catalog: "Catalog", node_id: str) -> dict[str, Any]:
+def validate_node(obj: Any, catalog: "Catalog", node_id: str, data: Optional["DataSets"] = None) -> dict[str, Any]:
     """Validate one LLM component object and return its ``UINode``.
 
     Args:
         obj: The decoded ``{"ui": ..., ...props}`` object.
         catalog: The catalog restricting which components are allowed.
         node_id: The id for the resulting node.
+        data: The conversation's data (see :func:`validate_instance`).
 
     Raises:
         ValidationFailure: If the object is not a valid component.
     """
-    return render_instance(validate_instance(obj, catalog), node_id, obj)
+    return render_instance(validate_instance(obj, catalog, data), node_id, obj)
 
 
 def failure_node(node_id: str, failure: ValidationFailure) -> dict[str, Any]:
@@ -172,7 +183,7 @@ def _clean_partial(value: Any, key: str | None = None) -> Any:
     return value
 
 
-def _partial_children(items: Any, parent: str, catalog: "Catalog") -> list[dict[str, Any]]:
+def _partial_children(items: Any, parent: str, catalog: "Catalog", data: Optional["DataSets"] = None) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if not isinstance(items, list):
         return out
@@ -181,19 +192,27 @@ def _partial_children(items: Any, parent: str, catalog: "Catalog") -> list[dict[
         if isinstance(child, str):
             out.append({"id": cid, "ui": "markdown", "props": {"text": str(child)}, "status": "streaming"})
             continue
-        node = partial_node(child, catalog, cid)
+        node = partial_node(child, catalog, cid, data)
         if node is None:
             break
         out.append(node)
     return out
 
 
-def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[str, Any]]:
+def _has_components(props: Mapping[str, Any]) -> bool:
+    """Whether other components are nested in these props."""
+    return "children" in props or any(
+        isinstance(v, list) and any(isinstance(i, dict) and "children" in i for i in v) for v in props.values())
+
+
+def partial_node(obj: Any, catalog: "Catalog", node_id: str, data: Optional["DataSets"] = None) -> Optional[dict[str, Any]]:
     """Build a streaming preview node from partially parsed props.
 
     Tries full validation first (so normalization and sanitization apply);
     otherwise keeps only declared props with URLs sanitized and unfinished
-    URLs dropped. Custom components preview as an empty streaming card.
+    URLs dropped. Custom components preview as an empty streaming card, and a component
+    whose numbers come from data as an empty skeleton: an unfinished reference can't be
+    resolved, and a typed number must never show, not even for a moment.
 
     Returns:
         A node with ``status: "streaming"``, or ``None`` if the ``ui`` name is
@@ -214,13 +233,16 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[st
         return {"id": node_id, "ui": "card", "props": {"__component__": name}, "children": [], "status": "streaming",
                 "origin": "model"}
     clean = _clean_partial(dict(obj))
-    try:
-        node = validate_component(cls, clean, {"catalog": catalog})._node(node_id)
-        node["status"] = "streaming"
-        node["origin"] = "model"
-        return node
-    except Exception:
-        pass
+    if holds_back(cls, data):
+        return {"id": node_id, "ui": info.render_as, "props": preview(cls, clean), "status": "streaming", "origin": "model"}
+    if data is None or not data.active or not _has_components(clean):
+        try:
+            node = validate_component(cls, clean, {"catalog": catalog})._node(node_id)
+            node["status"] = "streaming"
+            node["origin"] = "model"
+            return node
+        except Exception:
+            pass
     fields = cls.model_fields
     props: dict[str, Any] = {}
     children: Optional[list[dict[str, Any]]] = None
@@ -228,7 +250,7 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[st
         if key not in fields:
             continue
         if key == "children":
-            children = _partial_children(value, node_id, catalog)
+            children = _partial_children(value, node_id, catalog, data)
         elif key in ("tabs", "items") and isinstance(value, list) and any(
             isinstance(v, dict) and "children" in v for v in value
         ):
@@ -237,7 +259,7 @@ def partial_node(obj: Any, catalog: "Catalog", node_id: str) -> Optional[dict[st
                 if isinstance(entry, dict):
                     entry = dict(entry)
                     if "children" in entry:
-                        entry["children"] = _partial_children(entry["children"], f"{node_id}-{key}-{i}", catalog)
+                        entry["children"] = _partial_children(entry["children"], f"{node_id}-{key}-{i}", catalog, data)
                     nested.append(entry)
             props[key] = nested
         else:

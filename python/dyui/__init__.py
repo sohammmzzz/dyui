@@ -19,6 +19,7 @@ from . import ui
 from .__version__ import __version__
 from .app import App
 from .chat import Action, Chat, Feedback, File, Message, Starter, Step
+from .data import Data, DataSets, add_data
 from .genui import Catalog, catalog
 from .html import html_template
 from .parts import Reasoning
@@ -26,7 +27,7 @@ from .ui import Component
 
 __all__ = [
     "App", "Chat", "Message", "Action", "Feedback", "File", "Starter", "Step",
-    "Component", "Reasoning", "Catalog", "catalog", "ui", "html_template", "llm", "__version__",
+    "Data", "DataSets", "add_data", "Component", "Reasoning", "Catalog", "catalog", "ui", "html_template", "llm", "__version__",
 ]
 
 

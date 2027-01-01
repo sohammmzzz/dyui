@@ -1,6 +1,7 @@
 import { Bloom, useBloomDelay } from "../util/motion";
 import { arr, isObj, settled } from "../util/props";
 import type { DyProps } from "../util/types";
+import { SourceLine } from "../util/ui";
 import { StatBody } from "./Stat";
 import "../styles/data.css";
 
@@ -21,6 +22,7 @@ export function Stats({ node }: DyProps) {
           </div>
         ))}
       </div>
+      <SourceLine node={node} />
     </Bloom>
   );
 }

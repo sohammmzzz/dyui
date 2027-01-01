@@ -36,8 +36,9 @@ class Catalog:
         True
     """
 
-    def __init__(self, components: Iterable[type[Component]] = ()) -> None:
+    def __init__(self, components: Iterable[type[Component]] = (), *, numbers: Optional[str] = None) -> None:
         self._items: dict[str, type[Component]] = {}
+        self._numbers = numbers  # the app's setting, for prompts built outside a handler
         for cls in components:
             if not (isinstance(cls, type) and issubclass(cls, Component)):
                 raise TypeError(f"not a component class: {cls!r}")
@@ -88,39 +89,55 @@ class Catalog:
     def only(self, *refs: Ref) -> "Catalog":
         """Return a new catalog containing only the given components (names or classes)."""
         keep = self._resolve(refs)
-        return Catalog(c for n, c in self._items.items() if n in keep)
+        return Catalog((c for n, c in self._items.items() if n in keep), numbers=self._numbers)
 
     def without(self, *refs: Ref) -> "Catalog":
         """Return a new catalog without the given components."""
         drop = self._resolve(refs)
-        return Catalog(c for n, c in self._items.items() if n not in drop)
+        return Catalog((c for n, c in self._items.items() if n not in drop), numbers=self._numbers)
 
     def __add__(self, other: "Catalog") -> "Catalog":
-        return Catalog([*self, *(c for c in other if c.__dyui__.name not in self._items)])
+        return Catalog([*self, *(c for c in other if c.__dyui__.name not in self._items)],
+                       numbers=self._numbers or other._numbers)
+
+    def _data(self, data: Any) -> Any:
+        """The data a prompt is about: given, else of the conversation being answered."""
+        from ..data import DataSets, current_data
+
+        found = data if data is not None else current_data()
+        if found is None and self._numbers == "python":
+            found = DataSets("python")
+        return found
 
     # -------------------------------------------------------------- prompts
-    def prompt(self, mode: Literal["fence", "tools"] = "fence") -> str:
+    def prompt(self, mode: Literal["fence", "tools"] = "fence", *, data: Any = None) -> str:
         """Return the "UI components" section to add to a system prompt.
 
         Args:
             mode: ``"fence"`` (default) teaches the fenced ```dyui block format;
                 ``"tools"`` tells the model to call ``render_*`` tools instead.
+            data: The :class:`~dyui.data.DataSets` to describe. Inside a handler it's
+                the conversation's own, so you only pass it elsewhere.
         """
-        from .prompt import build_prompt
+        from .prompt import build_prompt, data_prompt
 
-        text = build_prompt(self, mode)
+        datasets = self._data(data)
+        text = build_prompt(self, mode, datasets)
         tokens = (len(text) + 3) // 4
         if tokens > TOKEN_WARN_LIMIT:
             log.warning(
                 "UI prompt is ~%d tokens (> %d); consider catalog.only(...) to trim it", tokens, TOKEN_WARN_LIMIT
             )
-        return text
+        about = data_prompt(datasets, self)
+        if about:
+            datasets.taught = True
+        return f"{text}\n\n{about}" if text and about else text or about
 
     def token_estimate(self, mode: Literal["fence", "tools"] = "fence") -> int:
         """Rough token count of :meth:`prompt` (characters / 4)."""
         from .prompt import build_prompt
 
-        return (len(build_prompt(self, mode)) + 3) // 4
+        return (len(build_prompt(self, mode, self._data(None))) + 3) // 4
 
     # ------------------------------------------------------ structured mode
     def json_schema(self, strict: bool = True) -> dict[str, dict[str, Any]]:
@@ -138,22 +155,25 @@ class Catalog:
                 return name
         return None
 
-    def tool_schemas(self, provider: Literal["openai", "anthropic"] = "openai") -> list[dict[str, Any]]:
+    def tool_schemas(self, provider: Literal["openai", "anthropic"] = "openai", *, data: Any = None) -> list[dict[str, Any]]:
         """Return ready-to-send tool definitions, one ``render_<name>`` per component.
 
         Args:
             provider: ``"openai"`` → ``{"type": "function", "function": {...,
                 "strict": true}}``; ``"anthropic"`` → ``{"name", "description",
                 "input_schema", "strict": true}``.
+            data: As in :meth:`prompt`. Where numbers come from data, the tools take
+                references, with the real ids and columns as the only choices.
 
         Raises:
             ValueError: For an unknown provider.
         """
-        from .prompt import usage_hint
+        from .prompt import reference_schema, usage_hint
 
+        datasets = self._data(data)
         tools: list[dict[str, Any]] = []
         for name, cls in self._items.items():
-            schema = cls.json_schema(strict=True)
+            schema = reference_schema(cls, datasets) or cls.json_schema(strict=True)
             schema.pop("description", None)
             desc = " ".join(p for p in (cls.__dyui__.description, usage_hint(cls)) if p)
             if provider == "openai":
@@ -175,7 +195,7 @@ class Catalog:
         return tools
 
     # ----------------------------------------------------------- validation
-    def validate(self, obj: Any, *, id: Optional[str] = None) -> dict[str, Any]:
+    def validate(self, obj: Any, *, id: Optional[str] = None, data: Any = None) -> dict[str, Any]:
         """Validate an LLM component object (or tool-call args with ``"ui"``).
 
         Explicit ``null`` for optional props counts as "not provided".
@@ -183,13 +203,14 @@ class Catalog:
         Args:
             obj: ``{"ui": name, ...props}``.
             id: Node id (default: fresh ``c_<8hex>``).
+            data: The :class:`~dyui.data.DataSets` its numbers may come from.
 
         Returns:
             The ``UINode``; an ``invalid`` node (status ``error``) on failure.
         """
         nid = id or new_id()
         try:
-            return validate_node(obj, self, nid)
+            return validate_node(obj, self, nid, data)
         except ValidationFailure as failure:
             return failure_node(nid, failure)
 

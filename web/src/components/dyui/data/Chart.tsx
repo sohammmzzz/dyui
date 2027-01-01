@@ -9,7 +9,7 @@ import { ChartColumn, Table2 } from "lucide-react";
 import { Bloom } from "../util/motion";
 import { svgId, useWidth } from "../util/hooks";
 import { arr, bool, fmtNum, isObj, num, optStr, str } from "../util/props";
-import { Skel } from "../util/ui";
+import { Skel, SourceLine } from "../util/ui";
 import type { DyProps } from "../util/types";
 import { arcPath, barPath, monotonePath, niceTicks, textWidth } from "./chartMath";
 import "../styles/data.css";
@@ -206,6 +206,7 @@ export function Chart({ node }: DyProps) {
           <Cartesian kind={kind} series={visible} labels={labels} stacked={stacked} width={width} fmt={fmt} uid={uid} title={eyebrow} />
         )}
       </div>
+      <SourceLine node={node} />
     </Bloom>
   );
 }

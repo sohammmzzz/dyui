@@ -56,7 +56,7 @@ Op = Annotated[
     Optional[lax_enum(*OPS, aliases=_OP_ALIASES)],
     BeforeValidator(_blank)]
 Per = Annotated[Optional[lax_enum("day", "week", "month", "quarter", "year")], BeforeValidator(_blank)]
-Text = Annotated[Optional[str], BeforeValidator(_blank)]
+Text = Annotated[Optional[str], BeforeValidator(lambda v: _blank(v[0] if isinstance(v, list) and len(v) == 1 else v))]
 Names = Annotated[Optional[Union[str, list[str]]], BeforeValidator(_blank)]
 Limit = Annotated[Optional[int], BeforeValidator(_blank)]
 Where = Annotated[JsonObject, TS("object")]
@@ -79,6 +79,11 @@ _LOOKS = frozenset("""
     sortable badge variant level stacked options config settings fontsize opacity
     xlabel ylabel xtitle ytitle xaxislabel yaxislabel xaxistitle yaxistitle axislabels datalabels
     showlegend showvalues showlabels showgrid showtooltip showdatalabels
+""".split())
+# The ones that may hold settings of their own, like {"grid": {"color": "gray"}}.
+_NESTING = frozenset("""
+    options config settings style theme legend tooltip grid format animation animate color colors colorscheme palette
+    xaxis yaxis axislabels datalabels title subtitle footer icon badge
 """.split())
 _DIRECTIONS = {"desc": True, "descending": True, "asc": False, "ascending": False}
 
@@ -247,7 +252,8 @@ _FREE_NUMBER = re.compile(r"""
 
 _SMALL = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 _SMALL_ONLY = re.compile(rf"\W*(?:(?:about|around|roughly|nearly|almost|over|under|a|an)\W+)*(?:{'|'.join(_SMALL)}|dozen)\W*", re.I)
-_STAT_WORD = re.compile(rf"\b(?:{'|'.join(_SMALL)}|dozens?|half|double[ds]?|triple[ds]?|twice)\b", re.I)
+_NUMBER_WORD = re.compile(rf"\b(?:{'|'.join(w for w in _SMALL if w != 'one')}|one(?![\s-]+(?:of|way|time|by|another)\b)"
+                          r"|dozens?|half|double[ds]?|triple[ds]?|twice)\b", re.I)
 
 
 def _in_text(text: str) -> bool:
@@ -282,13 +288,25 @@ _VALUE_PROPS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _typed_headline(value: Any, datasets: DataSets) -> bool:
-    """A stat's value is a headline, so any digit or number word counts, unless it's a text in the data (``Q1``)."""
-    if not isinstance(value, str):
-        return has_number(value)
-    if not (any(c.isnumeric() for c in value) or _STAT_WORD.search(value) or has_number(value)):
-        return False
-    return not any(c.type == "text" and d.values_like(i, value) for d in datasets.values() for i, c in enumerate(d.columns))
+def _typed_value(value: Any, datasets: DataSets) -> bool:
+    """Whether the model typed a number where a value goes: any digit or English number word,
+    unless that exact text is in the data (a quarter called ``Q1``) or names one of its columns."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, Mapping):
+            stack.extend(item.values())
+            stack.extend(str(k) for k in item)
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+        elif isinstance(item, str):
+            if (any(c.isnumeric() for c in item) or _NUMBER_WORD.search(item) or has_number(item)) and not any(
+                    _match(item, [c.name]) is not None or (c.type == "text" and d.values_like(i, item))
+                    for d in datasets.values() for i, c in enumerate(d.columns)):
+                return True
+        elif has_number(item):
+            return True
+    return False
 
 
 def _typed_number(name: str, payload: Mapping[str, Any], datasets: DataSets) -> bool:
@@ -297,11 +315,9 @@ def _typed_number(name: str, payload: Mapping[str, Any], datasets: DataSets) -> 
     if name == "stats":
         items = payload.get("items")
         return any(_typed_number("stat", i, datasets) for i in items if isinstance(i, Mapping)) if isinstance(items, list) else True
-    if name == "stat" and any(_typed_headline(payload.get(p), datasets) for p in ("value", "delta")):
-        return True
     if name == "keyvalue" and isinstance(payload.get("items"), list):
-        return has_number([i.get("value") if isinstance(i, Mapping) else i for i in payload["items"]])
-    return has_number([payload.get(p) for p in _VALUE_PROPS[name]])
+        return _typed_value([i.get("value") if isinstance(i, Mapping) else i for i in payload["items"]], datasets)
+    return _typed_value([payload.get(p) for p in _VALUE_PROPS[name]], datasets)
 
 
 # ------------------------------------------------------------------ finding data and columns
@@ -953,7 +969,7 @@ def _stat(ref: StatRef, data: Data) -> dict[str, Any]:
     if column is not None and ref.op:
         note.extra.extend(_skipped(data, [column], rows))
     props: dict[str, Any] = {"label": ref.label, "value": text, "unit": after, "help": ref.help, "source": note.text()}
-    if ref.help and has_number(ref.help):
+    if ref.help and (has_number(ref.help) or any(c.isnumeric() for c in ref.help) or _NUMBER_WORD.search(ref.help)):
         del props["help"]  # a figure the model typed
     if ref.vs:
         before, _, _, _ = _headline(data, ref.value, ref.op, {**(ref.where or {}), **ref.vs}, "value")
@@ -1092,12 +1108,43 @@ def _check_keys(model: type[Model], payload: Mapping[str, Any], ref: Any, data: 
             other = next((n for n in _leaves(value) if _match(n, names) not in (None, *used)), None)
             if other is not None:
                 raise RefError(f'"{_line(key)}" names {_line(other, 40)}, which the rest doesn\'t use; say it once', key)
-        inner = next((k for k in _inner_keys(value) if _fold(k) in _MEANING or (_fold(key) not in _TYPED and _match(k, names) is not None)), None)
-        if inner is not None:
-            raise RefError(f'"{_line(inner)}" inside "{_line(key)}" isn\'t read; put it beside "data"', key)
+        if _fold(key) in _TYPED or any(isinstance(v, Mapping) for v in (value if isinstance(value, list) else [value])):
+            stray = next((n for n in _leaves(value) if _only_elsewhere(data, n, used, names)), None)
+            if stray is not None:
+                raise RefError(f'"{_line(key)}" says {_line(stray, 40)}; to pick rows, use "where"', key)
+        if not _usable(_fold(key), value, names, used):
+            raise RefError(f'what "{_line(key)}" holds isn\'t read here; write "where", "op" and column names beside "data"', key)
 
 
 _MEANING = frozenset(re.sub(r"_", "", k).casefold() for name in ("where", "op", "by", "per", "sort", "vs") for k in (name, *_ALIASES.get(name, ()))) | {"limit", "top", "order"}
+
+
+def _usable(key: str, value: Any, names: Sequence[str], used: set[Optional[int]]) -> bool:
+    """Whether ``value`` is something a left-out key could hold: a plain value or list, typed series
+    or rows, or settings. An object of any other shape may be a filter, so it isn't left out."""
+    items = value if isinstance(value, list) else [value]
+    if not any(isinstance(i, (Mapping, list)) for i in items):
+        return True
+    if key == "series" and isinstance(value, list):  # [{"name": "EU", "data": [1, 2]}]
+        return all(isinstance(i, Mapping) and {_fold(str(k)) for k in i} <= _LOOKS | {"data", "values"}
+                   and has_number(i.get("data", i.get("values"))) for i in items)
+    if key in ("rows", "values") and isinstance(value, list):  # [["Jan", 1]] or [{"month": "Jan", "revenue": 1}]
+        def row(item: Any) -> bool:
+            if isinstance(item, list):
+                return not any(isinstance(c, (Mapping, list)) for c in item)
+            return isinstance(item, Mapping) and has_number(list(item.values())) and not any(
+                isinstance(c, (Mapping, list)) for c in item.values()) and {_match(str(k), names) for k in item} >= used - {None} and not (
+                {_match(str(k), names) for k in item} - used - {None})
+        return all(row(i) for i in items)
+    return key in _NESTING and not any(_fold(k) in _MEANING or _match(k, names) is not None for k in _inner_keys(value))
+
+
+def _only_elsewhere(data: Data, text: str, used: set[Optional[int]], names: Sequence[str]) -> bool:
+    """Whether ``text`` is a value of a column the reference doesn't use, and of none that it does."""
+    if _match(text, names) is not None:
+        return False
+    found = {i for i, c in enumerate(data.columns) if c.type in ("text", "date") and data.values_like(i, text)}
+    return bool(found) and not found & used
 
 
 def _is_own_id(data: Data, key: str, value: Any, names: Sequence[str]) -> bool:

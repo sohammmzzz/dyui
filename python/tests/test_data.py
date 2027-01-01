@@ -365,7 +365,9 @@ def test_without_data_or_with_the_switch_off_nothing_changes(obj):
 
 
 def test_words_are_fine():
-    assert props({"ui": "table", "columns": ["Plan", "Support"], "rows": [["Team", "yes"], ["GPT-5", "Q1"]]})["rows"][1] == ["GPT-5", "Q1"]
+    table = {"ui": "table", "columns": ["Plan", "Support"], "rows": [["Team", "yes"], ["GPT-5", "one of the best"]]}
+    refused(table)  # a name with a digit has to be in the data, since "up45" looks the same
+    assert props(table, sets(plans=[{"plan": "GPT-5"}]))["rows"][1] == ["GPT-5", "one of the best"]
     assert props({"ui": "stat", "label": "Status", "value": "Open"})["value"] == "Open"
 
 
@@ -1162,3 +1164,34 @@ def test_no_key_hides_a_filter_on_a_column_of_that_name():
             if name != "ui" and name not in refs.REFERENCE_MODELS[ref["ui"]].model_fields:
                 node = draw({**ref, name: "east"}, d)
                 assert node["status"] == "error", (name, ref)
+
+
+@pytest.mark.parametrize("key", ["series", "rows", "labels", "values", "headers", "x_axis", "yAxis", "column", "field", "options", "size", "legend", "note"])
+@pytest.mark.parametrize("value", [
+    {"region": "N"}, [{"region": "N"}], [{"y": "revenue", "region": "N"}], {"month": "Jan"}, {"by": "region"}, {"pick": {"region": ["N"]}},
+    {"only": "N"}, {"id": "a1"}, {"column": "region", "value": "N"}, [[{"region": "N"}]], {"revenue": {">": 60}},
+])
+def test_no_known_key_hides_a_filter(key, value):
+    d = sets(sales=MIXED)
+    for ref in (TOTAL, BARS, {"ui": "table", "data": "sales", "columns": ["month", "revenue"], "op": "sum"},
+                {"ui": "stats", "items": [{k: v for k, v in TOTAL.items() if k != "ui"}]}):
+        refused({**ref, key: value}, d)
+
+
+@pytest.mark.parametrize("extra", [
+    {"rows": [{"month": "Jan", "revenue": 150}]}, {"rows": [["Jan", 150]]}, {"labels": ["Jan", "Feb"], "series": [{"name": "Revenue", "data": [1, 2], "color": "red"}]},
+    {"x_axis": {"label": "Month"}}, {"options": {"plugins": {"legend": {"display": True}}}}, {"colors": {"Jan": "red"}}, {"by": ["region"]},
+])
+def test_typed_values_and_settings_beside_a_reference_change_nothing(extra):
+    p = props({**BARS, **extra}, sets(sales=MIXED))
+    assert sum(sum(s["data"]) for s in p["series"]) == 250
+
+
+@pytest.mark.parametrize("text", ["ten percent", "twelve orders", "about twelve orders", "half", "up45", "zl45", "x3", "USDT45", "one order", "9"])
+def test_numbers_typed_as_text_are_refused_everywhere(text):
+    d = sets(sales=MIXED)
+    for typed in ({"ui": "keyvalue", "items": [{"key": "Growth", "value": text}]}, {"ui": "keyvalue", "data": {"Growth": text}},
+                  {"ui": "table", "columns": ["a", "b"], "rows": [["x", text]]}, {"ui": "json", "data": {"a": [text]}},
+                  {"ui": "stat", "label": "a", "value": text}, {"ui": "stat", "label": "a", "value": "up", "help": text}):
+        refused(typed, d)
+    assert "help" not in props({**TOTAL, "help": f"Up {text}"}, d)

@@ -112,7 +112,8 @@ With [`ui_mode="tools"`](../generative-ui/#structured-mode-ui_modetools), the id
 - The model still chooses **what** to show. It can pick the wrong column, operation or filter, and the chart is then a correct picture of the wrong question. The line under each component is there so that a reader can notice.
 - **Text stays the model's own.** A sentence, or a chart's title, can state a figure that is wrong. The prompt tells the model to state only numbers it can read in the rows it was shown.
 - Outside charts, tables and stats, and in the chip's details (which hold what the model wrote), its figures can still be read.
-- A typed number is recognised as digits or as an English number word. One spelled out in another language passes as text.
+- In the value of a chart, table, stat, key-value or JSON component, any digit and the common English number words (`twelve orders`, `half`) count as a typed number, unless that exact text is in your data, like `Q1`. A misspelled word, a Roman numeral or another language passes as text.
+- In a custom component's text fields, a short name with a digit, like `Q1` or `GPT-5`, passes too.
 - Python works with the rows you gave it. If they are stale or wrong, so is the chart.
 
 ## Custom components
